@@ -10,7 +10,7 @@ const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
-let seed, hash, chunks, player, rope, shot, camera, peak, aim, nudges, time;
+let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, nudges, time;
 let swingDirection, bufferedNudge;
 let mode = 'title', previousMode, lineEvent, lineEventTime;
 let records = [];
@@ -68,11 +68,14 @@ function reset(value) {
   player = {x:START_X,y:rock(START_X,true)-FEET_OFFSET,vx:0,vy:0};
   rope = null;
   shot = null;
-  camera = START_X-158; peak = START_X; aim = -0.55; nudges = new Set(); swingDirection = 0; bufferedNudge = null; time = 0; setLineEvent('');
+  camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; nudges = new Set(); swingDirection = 0; bufferedNudge = null; time = 0; setLineEvent('');
 }
 function setLineEvent(label) {
   lineEvent = label;
   lineEventTime = label ? 1.5 : 0;
+}
+function aimHeading() {
+  return facing===1 ? aimPitch : Math.PI-aimPitch;
 }
 function fire() {
   bufferedNudge = null;
@@ -82,7 +85,8 @@ function fire() {
     return;
   }
   setLineEvent('');
-  shot = {x:player.x,y:player.y,dx:Math.cos(aim),dy:Math.sin(aim),distance:0};
+  const heading=aimHeading();
+  shot = {x:player.x,y:player.y,dx:Math.cos(heading),dy:Math.sin(heading),distance:0};
 }
 function flyHook(dt) {
   if (!shot) return;
@@ -116,7 +120,8 @@ function constrainRope(dt) {
   if (distance < .001) return;
   const nx=dx/distance, ny=dy/distance;
   const radial=player.vx*nx+player.vy*ny;
-  const reelIn=keys.has('ArrowUp'), reelOut=keys.has('ArrowDown');
+  const aiming=keys.has('Shift');
+  const reelIn=!aiming && keys.has('ArrowUp'), reelOut=!aiming && keys.has('ArrowDown');
   const rate=reelIn===reelOut ? 0 : reelIn ? -T.reelIn : T.reelOut;
   rope.length=clamp(length+rate*dt,T.minimumLine,T.hookRange);
   const payingUnderLoad = rate>0 && rope.taut && distance>=length && radial>0;
@@ -184,7 +189,10 @@ function requestNudge(direction) {
 }
 function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
-  if (keys.has('Shift')) aim+=T.aimSpeed*dt*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
+  if (keys.has('Shift')) {
+    const tilt=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
+    aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
+  }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
   player.vx *= drag;
@@ -392,10 +400,9 @@ function hero(t) {
   const floor=rock(player.x,true);
   const grounded=floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
   const stride=rope ? Math.round(Math.sin(t*8)*clamp(Math.abs(player.vx)/60,0,2)) : sway;
-  const direction=player.vx< -4?-1:1;
   ctx.save();
   ctx.translate(x,y);
-  ctx.scale(direction,1);
+  ctx.scale(facing,1);
   fill('#ba3648',-8,-8,5,2);
   fill('#ff6759',-11-sway,-7+sway,5,1);
   fill('#ba3648',-10-sway,-6+sway,4,1);
@@ -465,7 +472,7 @@ function render(t) {
   const hx=hook ? hook.x-camera : mountX, hy=hook ? hook.y : mountY;
   const sag=rope ? lineSag() : 0;
   const bendX=(mountX+hx)/2, bendY=(mountY+hy)/2+sag;
-  let angle=shot ? Math.atan2(shot.dy,shot.dx) : aim;
+  let angle=shot ? Math.atan2(shot.dy,shot.dx) : aimHeading();
   if (hook && (rope || shot.distance>=17)) {
     angle=sag>1 ? Math.atan2(bendY-mountY,bendX-mountX) : Math.atan2(hy-mountY,hx-mountX);
   }
@@ -487,7 +494,8 @@ function render(t) {
     }
   }
   if(!rope || keys.has('Shift')) {
-    const dx=Math.cos(aim),dy=Math.sin(aim), tx=x+dx*37,ty=y+dy*37;
+    const heading=aimHeading();
+    const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*37,ty=y+dy*37;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
     fill('#c6fff0',tx-3,ty,7,1);fill('#c6fff0',tx,ty-3,1,7);
   }
@@ -550,8 +558,10 @@ window.addEventListener('keydown',e=>{
   keys.add(key);
   if(e.repeat) return;
   if(key===' ') fire();
-  if((key==='ArrowLeft'||key==='ArrowRight') && !e.shiftKey && !keys.has('Shift')) {
-    requestNudge(key==='ArrowLeft'?-1:1);
+  if(key==='ArrowLeft'||key==='ArrowRight') {
+    const direction=key==='ArrowLeft'?-1:1;
+    if(e.shiftKey || keys.has('Shift')) facing=direction;
+    else requestNudge(direction);
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e.key));
