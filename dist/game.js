@@ -377,6 +377,7 @@ const heroBoot = [
   'obBbo',
   '.ooo.'
 ];
+const standingBoot = ['oPPo.', 'oPpo.', ...heroBoot];
 function sprite(rows, x, y) {
   for(let row=0;row<rows.length;row++) {
     for(let col=0;col<rows[row].length;col++) {
@@ -388,6 +389,8 @@ function sprite(rows, x, y) {
 function hero(t) {
   const x=Math.round(player.x-camera), y=Math.round(player.y);
   const sway=Math.round(Math.sin(t*11)*1.5);
+  const floor=rock(player.x,true);
+  const grounded=floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
   const stride=rope ? Math.round(Math.sin(t*8)*clamp(Math.abs(player.vx)/60,0,2)) : sway;
   const direction=player.vx< -4?-1:1;
   ctx.save();
@@ -396,8 +399,14 @@ function hero(t) {
   fill('#ba3648',-8,-8,5,2);
   fill('#ff6759',-11-sway,-7+sway,5,1);
   fill('#ba3648',-10-sway,-6+sway,4,1);
-  sprite(heroBoot,-1-stride,5);
-  sprite(heroBoot,-5+stride,6);
+  if (grounded) {
+    const bootY=FEET_OFFSET-standingBoot.length;
+    sprite(standingBoot,0,bootY);
+    sprite(standingBoot,-5,bootY);
+  } else {
+    sprite(heroBoot,-1-stride,5);
+    sprite(heroBoot,-5+stride,6);
+  }
   sprite(heroBody,-7,-11);
   ctx.restore();
 }
