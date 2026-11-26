@@ -9,6 +9,8 @@ const TUNING = Object.freeze({
   aimSpeed: 2.5,
   nudge: 43,
   airDrag: 0.025,
+  swingDrag: 0.65,
+  swingReversalSpeed: 9,
   batStart: 1550,
   batRamp: 3300,
   batCutRadius: 7

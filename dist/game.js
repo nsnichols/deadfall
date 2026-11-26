@@ -9,6 +9,7 @@ const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aim, nudges, time;
+let swingDirection;
 let mode = 'title', previousMode, lineEvent, lineEventTime;
 let records = [];
 try {
@@ -65,7 +66,7 @@ function reset(value) {
   player = {x:79,y:176,vx:150,vy:105};
   rope = {x:anchorX,y:anchorY,length:Math.hypot(player.x-anchorX,player.y-anchorY),taut:true};
   shot = null;
-  camera = 0; peak = 79; aim = -0.85; nudges = new Set(); time = 0; setLineEvent('');
+  camera = 0; peak = 79; aim = -0.85; nudges = new Set(); swingDirection = 1; time = 0; setLineEvent('');
 }
 function setLineEvent(label) {
   lineEvent = label;
@@ -91,6 +92,7 @@ function flyHook(dt) {
       if (length <= T.hookRange) {
         rope = {x,y,length:Math.max(T.minimumLine,length),taut:false};
         nudges.clear();
+        swingDirection = Math.sign(player.vx);
       } else setLineEvent('OUT OF RANGE');
       shot = null;
       return;
@@ -159,7 +161,9 @@ function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   if (keys.has('Shift')) aim+=T.aimSpeed*dt*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
   const oldX=player.x, oldY=player.y;
-  player.vx *= Math.exp(-T.airDrag*dt);
+  const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
+  player.vx *= drag;
+  player.vy *= drag;
   player.vy+=T.gravity*dt;
   player.x+=player.vx*dt; player.y+=player.vy*dt;
   flyHook(dt);
@@ -173,6 +177,11 @@ function step(dt) {
   if (floor<389 && player.y>floor-8) {
     if (oldY>floor-7) {player.x=oldX;player.vx*=-.18;player.y=oldY;}
     else {player.y=floor-8;player.vy=Math.min(0,-player.vy*.13);player.vx*=Math.exp(-3*dt);}
+  }
+  if (rope?.taut && Math.abs(player.vx)>=T.swingReversalSpeed) {
+    const direction=Math.sign(player.vx);
+    if (swingDirection && direction!==swingDirection) nudges.clear();
+    swingDirection=direction;
   }
   for(let i=Math.floor(player.x/CELL)-2;i<=Math.floor(player.x/CELL)+2 && rope;i++) {
     for(const bat of chunk(i).bats) {
@@ -383,7 +392,11 @@ window.addEventListener('keydown',e=>{
   if(e.repeat) return;
   if(key===' ') fire();
   if((key==='ArrowLeft'||key==='ArrowRight') && !e.shiftKey && !keys.has('Shift') && !nudges.has(key)) {
+    const previousDirection=Math.sign(player.vx);
     player.vx+=key==='ArrowLeft'?-T.nudge:T.nudge;
+    // A direct reversal from a nudge cannot replenish that same impulse.
+    const direction=Math.sign(player.vx);
+    if (rope && direction && direction!==previousDirection) swingDirection=direction;
     nudges.add(key);
   }
 });
