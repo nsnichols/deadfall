@@ -5,6 +5,7 @@ const canvas = document.querySelector('#cave');
 const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const W = canvas.width, H = canvas.height, CELL = 256;
+const LAST_SOLID_LEDGE = 389;
 const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -56,7 +57,7 @@ function rock(x, floor = false) {
 }
 function solid(x,y) {
   const floor = rock(x,true);
-  return y <= rock(x) || (floor < 389 && y >= floor);
+  return y <= rock(x) || (floor < LAST_SOLID_LEDGE && y >= floor);
 }
 function reset(value) {
   seed = value;
@@ -174,7 +175,7 @@ function step(dt) {
     if (player.vy<0) player.vy*=-.18;
   }
   const floor=rock(player.x,true);
-  if (floor<389 && player.y>floor-8) {
+  if (floor<LAST_SOLID_LEDGE && player.y>floor-8) {
     if (oldY>floor-7) {player.x=oldX;player.vx*=-.18;player.y=oldY;}
     else {player.y=floor-8;player.vy=Math.min(0,-player.vy*.13);player.vx*=Math.exp(-3*dt);}
   }
@@ -195,7 +196,7 @@ function step(dt) {
   }
   peak=Math.max(peak,player.x);
   camera=mix(camera,player.x-158,1-Math.exp(-5*dt));
-  if (player.y>381 && rock(player.x,true)>=389) finish();
+  if (player.y>381 && rock(player.x,true)>=LAST_SOLID_LEDGE) finish();
 }
 function fill(color,x,y,w,h) {
   ctx.fillStyle=color;
@@ -206,37 +207,56 @@ function line(color,x,y,a,b) {
   ctx.lineTo(Math.round(a)+.5,Math.round(b)+.5);ctx.stroke();
 }
 function backdrop(t) {
-  fill('#101b28',0,0,W,H);
+  const river = H-44;
+  fill('#101a29',0,0,W,H);
+  fill('#152533',0,176,W,H-176);
+  fill('#192e3a',0,276,W,H-276);
   for (let layer=0;layer<3;layer++) {
     const speed=[.16,.32,.55][layer], scroll=camera*speed;
-    const start=Math.floor(scroll/105)-1;
-    for (let i=start;i<start+9;i++) {
+    const span=112, start=Math.floor(scroll/span)-1, end=Math.ceil((scroll+W)/span);
+    for (let i=start;i<=end;i++) {
       const r=random(i+300+layer*91);
-      const x=i*105-scroll, top=20+r()*72, base=235+r()*97;
-      const color=['#152837','#1a3240','#203b46'][layer];
-      for(let j=0;j<11;j++) {
-        const tooth=Math.round((18+r()*52)*Math.sin(j*Math.PI/11));
-        fill(color,x+j*10,0,10,top+tooth);
-        fill(color,x+j*10,base-tooth/2,10,H);
+      const x=i*span-scroll, top=18+r()*52, base=river-82+r()*63;
+      const color=['#172938','#1b3141','#233b48'][layer];
+      const edge=['#233947','#2a4250','#314b57'][layer];
+      const taper=24+r()*58, lean=3+r()*16;
+      for(let j=0;j<28;j++) {
+        const arch=Math.sin(j*Math.PI/27);
+        const tooth=Math.floor((taper*arch + Math.sin(j*.63)*lean)/3)*3;
+        const rim=top+tooth, bank=base-Math.floor(tooth*.63);
+        fill(color,x+j*4,0,4,rim);
+        fill(edge,x+j*4,rim-2,4,2);
+        fill(color,x+j*4,bank,4,H-bank);
+        if(j%4!==0) fill(edge,x+j*4,bank,4,2);
       }
-      if(r()<.63) {
-        const fx=x+22+r()*45, height=base-top;
-        fill('#254d59',fx,top,layer+4,height);
-        for(let j=0;j<8;j++) {
-          const y=top+(t*(36+layer*17)+j*33)%height;
-          fill(layer===2?'#4d8991':'#37616d',fx+j%3,y,1,10);
+      if(layer===2 && ((i%5)+5)%5===2) {
+        const fx=x+41, lip=top+taper*.72, height=river-lip;
+        fill('#294b58',fx-2,lip,13,height);
+        fill('#396675',fx,lip,8,height);
+        fill('#4c7e87',fx+2,lip,2,height);
+        for(let j=0;j<12;j++) {
+          const y=lip+(t*95+j*39)%height;
+          fill(j%3?'#63939b':'#82adb1',fx+j%8,y,1,Math.min(11+j%7,river-y));
+        }
+        for(let j=0;j<9;j++) {
+          const travel=(t*.7+j/9)%1;
+          fill('#66939a',fx+4+(j%2?-1:1)*travel*(6+j*3),river-3-Math.sin(travel*Math.PI)*(4+j%4),2,1);
         }
       }
       for(let j=0;j<3;j++) {
-        const y=(t*(30+layer*19)+r()*300)%300;
-        fill('#467984',x+12+j*23,y,1,3);
+        const y=top+(t*(30+layer*19)+r()*280)%280;
+        fill('#4a7380',x+12+j*27,y,1,3);
       }
     }
   }
-  fill('#16333d',0,325,W,35);
-  for(let i=0;i<56;i++) {
-    const x=((i*97+t*(13+i%4)-camera*.51)%690+690)%690-20;
-    fill(i%5?'#265661':'#39818a',x,326+i*13%33,8+i%12,1);
+  fill('#17343f',0,river,W,H-river);
+  fill('#28515e',0,river,W,2);
+  const wrap=W+48;
+  for(let i=0;i<65;i++) {
+    const x=((i*97+t*(13+i%4)-camera*.51)%wrap+wrap)%wrap-24;
+    const y=river+3+i*13%(H-river-4);
+    fill(i%5?'#285362':'#40818b',x,y,8+i%15,1);
+    if(i%7===0) fill('#54939b',x+3,y,4,1);
   }
 }
 function terrain(t) {
@@ -246,7 +266,7 @@ function terrain(t) {
     fill('#10121d',x,0,2,ceiling);
     fill('#514052',x,ceiling-4,2,4);
     fill('#2f2638',x,ceiling-10,2,6);
-    if(floor<H) {
+    if(floor<LAST_SOLID_LEDGE) {
       fill('#121521',x,floor,2,H-floor);
       fill('#534350',x,floor,2,3);
       fill('#2f2b3a',x,floor+3,2,6);
@@ -257,17 +277,19 @@ function terrain(t) {
     for(const [offset,a,b] of decor) {
       const world=i*CELL+offset,x=world-camera;
       const roof=rock(world), floor=rock(world,true);
-      fill(a>.5?'#282438':'#222130',x,roof*(.2+b*.66),4+b*16,2+a*3);
+      const seam=roof*(.2+b*.56);
+      fill('#242536',x,seam,5+b*11,2);
+      fill(a>.5?'#383042':'#2d293a',x+3,seam+2,3+b*8,2);
+      fill('#191c2a',x+6,seam+4,3+b*7,2);
       if(a>.88) {
         const glint=Math.sin(t*3+b*28)>.67;
         fill('#8d6347',x,roof-13,7,3);fill(glint?'#fff2ac':'#c28a4e',x+2,roof-14,2,2);
       }
       if(a<.21) {
         const y=roof+((t*(32+40*b)+offset)%255);
-        fill('#71b4ba',x,y,1,4);
-        if(floor<H && y>floor) fill('#101620',x,y,1,4);
+        if(floor>=LAST_SOLID_LEDGE || y<floor-3) fill('#71b4ba',x,y,1,4);
       }
-      if(floor<H-3 && a>.58) {
+      if(floor<LAST_SOLID_LEDGE && a>.58) {
         const sway=Math.round(Math.sin(t*2+offset));
         fill('#baa296',x,floor-6,2,6);
         fill('#9f5267',x-3+sway,floor-8,8,3);
@@ -290,19 +312,62 @@ function foreground(t) {
     fill('#8fc9c9',x+4,y,2,5);
   }
 }
+const heroPalette = {
+  o:'#252032', h:'#483039', H:'#805047',
+  r:'#ba3648', R:'#ff6759', s:'#ad684e', S:'#e49a69', L:'#ffca92',
+  v:'#485344', V:'#77815a', G:'#b4a76c', p:'#34414e', P:'#617483',
+  b:'#533c39', B:'#a67750', g:'#808d94'
+};
+const heroBody = [
+  '.....oooo........',
+  '...oohHHho.......',
+  '..ohhHHHHho......',
+  '..rRRRRRRRro.....',
+  '...orrsSSLso.....',
+  '....osSSoLso.....',
+  '....osSLSSLso....',
+  '.....osSSSo......',
+  '....ooSSso.......',
+  '..ooVGoSoo.......',
+  '.oVGGvsoSSo......',
+  '.oVGvvsoSLSo.....',
+  '..oVvvsoosLSo....',
+  '..oVGvvo.ossSo...',
+  '..oVGvvo..obggo..',
+  '...oVvvo...ogBgo.',
+  '...oBbbbo...ooo..',
+  '...oPPppo........'
+];
+const heroBoot = [
+  'oPPo.',
+  'oPpo.',
+  'oppo.',
+  'obbo.',
+  'obBbo',
+  '.ooo.'
+];
+function sprite(rows, x, y) {
+  for(let row=0;row<rows.length;row++) {
+    for(let col=0;col<rows[row].length;col++) {
+      const color=heroPalette[rows[row][col]];
+      if(color) fill(color,x+col,y+row,1,1);
+    }
+  }
+}
 function hero(t) {
-  const x=Math.round(player.x-camera),y=Math.round(player.y);
-  const sway=Math.round(Math.sin(t*13)*2);
+  const x=Math.round(player.x-camera), y=Math.round(player.y);
+  const sway=Math.round(Math.sin(t*11)*1.5);
+  const stride=rope ? Math.round(Math.sin(t*8)*clamp(Math.abs(player.vx)/60,0,2)) : sway;
   const direction=player.vx< -4?-1:1;
-  ctx.save();ctx.translate(x,y);ctx.scale(direction,1);
-  fill('#080e17',-7,-13,13,24);
-  fill('#3f221e',-4,-12,8,4);fill('#cf8858',-3,-10,8,7);
-  fill('#e64f4b',-5,-11,11,2);fill('#c83943',-9-sway,-10,5,2);
-  fill('#29212b',3,-8,2,1);fill('#dca274',-5,-2,12,4);
-  fill('#77835c',-4,-3,8,10);fill('#b2aa69',-4,-2,3,7);
-  fill('#2f363a',-4,6,8,4);
-  fill('#52646b',-5+sway,9,4,5);fill('#36444e',2-sway,9,4,5);
-  fill('#1e2530',-6+sway,13,5,2);fill('#1e2530',2-sway,13,5,2);
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(direction,1);
+  fill('#ba3648',-8,-8,5,2);
+  fill('#ff6759',-11-sway,-7+sway,5,1);
+  fill('#ba3648',-10-sway,-6+sway,4,1);
+  sprite(heroBoot,-1-stride,5);
+  sprite(heroBoot,-5+stride,6);
+  sprite(heroBody,-7,-11);
   ctx.restore();
 }
 function render(t) {
