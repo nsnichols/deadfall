@@ -93,7 +93,7 @@ function flyHook(dt) {
     if (solid(x,y)) {
       const length = Math.hypot(x-player.x,y-player.y);
       if (length <= T.hookRange) {
-        rope = {x,y,length:Math.max(T.minimumLine,length),taut:false};
+        rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
         nudges.clear();
         bufferedNudge = null;
         swingDirection = Math.sign(player.vx);
@@ -360,13 +360,13 @@ const heroBody = [
   '.....osSSSo......',
   '....ooSSso.......',
   '..ooVGoSoo.......',
-  '.oVGGvsoSSo......',
-  '.oVGvvsoSLSo.....',
-  '..oVvvsoosLSo....',
-  '..oVGvvo.ossSo...',
-  '..oVGvvo..obggo..',
-  '...oVvvo...ogBgo.',
-  '...oBbbbo...ooo..',
+  '.oVGGvso.........',
+  '.oVGvvso.........',
+  '..oVvvso.........',
+  '..oVGvvo.........',
+  '..oVGvvo.........',
+  '...oVvvo.........',
+  '...oBbbbo........',
   '...oPPppo........'
 ];
 const heroBoot = [
@@ -401,6 +401,43 @@ function hero(t) {
   sprite(heroBody,-7,-11);
   ctx.restore();
 }
+function drawLauncher(x,y,angle) {
+  const dx=Math.cos(angle), dy=Math.sin(angle);
+  const ax=x+dx*3, ay=y+dy*3;
+  const gripX=x+dx*9, gripY=y+dy*9;
+  const muzzleX=x+dx*17, muzzleY=y+dy*17;
+  line('#372732',ax-dy,ay+dx,gripX-dy,gripY+dx);
+  line('#cd8863',ax,ay,gripX,gripY);
+  line('#ffc28c',ax+dy,ay-dx,gripX+dy,gripY-dx);
+  fill('#b46f52',gripX-1,gripY-1,3,3);
+  for(let offset=-2;offset<=2;offset++) {
+    const color=['#262734','#8f9398','#c3c9c4','#5f6973','#262734'][offset+2];
+    line(color,gripX-dy*offset,gripY+dx*offset,muzzleX-dy*offset,muzzleY+dx*offset);
+  }
+  line('#d2925b',muzzleX+dy*2,muzzleY-dx*2,muzzleX-dy*2,muzzleY+dx*2);
+}
+function drawClaw(x,y,angle,spread) {
+  const dx=Math.cos(angle), dy=Math.sin(angle);
+  for(const side of [-1,1]) {
+    const elbowX=x-dx*4-dy*side*spread;
+    const elbowY=y-dy*4+dx*side*spread;
+    const tipX=x+dx*3-dy*side*(spread-2);
+    const tipY=y+dy*3+dx*side*(spread-2);
+    line('#695069',x-dx*9,y-dy*9,elbowX,elbowY);
+    line('#eab878',elbowX,elbowY,tipX,tipY);
+    line('#fff0bf',tipX,tipY,tipX+dy*side*2,tipY-dx*side*2);
+  }
+  line('#8f6573',x-dx*9,y-dy*9,x,y);
+  fill('#f7d294',x-dx*6-1,y-dy*6-1,3,3);
+}
+function drawClawSparks(x,y,angle,age) {
+  if(age>=.24) return;
+  for(let i=-2;i<=2;i++) {
+    const direction=angle+Math.PI+i*.61;
+    const distance=age*(48+Math.abs(i)*15);
+    fill(age<.10?'#fff1b7':'#d79056',x+Math.cos(direction)*distance,y+Math.sin(direction)*distance,2,1);
+  }
+}
 function render(t) {
   backdrop(t);terrain(t);
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
@@ -414,15 +451,31 @@ function render(t) {
   }
   foreground(t);
   const x=player.x-camera,y=player.y;
-  if(rope || shot) {
-    const hook=rope||shot, hx=hook.x-camera, hy=hook.y;
+  const mountX=Math.round(x), mountY=Math.round(y);
+  const hook=rope||shot;
+  const hx=hook ? hook.x-camera : mountX, hy=hook ? hook.y : mountY;
+  const sag=rope ? lineSag() : 0;
+  const bendX=(mountX+hx)/2, bendY=(mountY+hy)/2+sag;
+  let angle=shot ? Math.atan2(shot.dy,shot.dx) : aim;
+  if (hook && (rope || shot.distance>=17)) {
+    angle=sag>1 ? Math.atan2(bendY-mountY,bendX-mountX) : Math.atan2(hy-mountY,hx-mountX);
+  }
+  const muzzleX=mountX+Math.cos(angle)*17, muzzleY=mountY+Math.sin(angle)*17;
+  if(hook) {
     const color=rope?.taut?'#ffd18d':rope?'#dbc2ac':'#fff2cd';
-    const sag=rope ? lineSag() : 0;
     if(sag>1) {
-      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x,y);
-      ctx.quadraticCurveTo((x+hx)/2,(y+hy)/2+sag,hx,hy);ctx.stroke();
-    } else line(color,x,y,hx,hy);
-    fill('#ffe8b1',hx-2,hy-2,4,4);
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(muzzleX,muzzleY);
+      ctx.quadraticCurveTo(bendX,bendY,hx,hy);ctx.stroke();
+    } else if (rope || shot.distance>=17) line(color,muzzleX,muzzleY,hx,hy);
+    if(rope) {
+      const age=Math.max(0,time-rope.attachedAt);
+      drawClaw(hx,hy,rope.clawAngle,2+Math.max(0,1-age/.09)*5);
+      drawClawSparks(hx,hy,rope.clawAngle,age);
+    } else {
+      const flightAngle=Math.atan2(shot.dy,shot.dx);
+      const clawX=shot.distance<17?muzzleX:hx, clawY=shot.distance<17?muzzleY:hy;
+      drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
+    }
   }
   if(!rope || keys.has('Shift')) {
     const dx=Math.cos(aim),dy=Math.sin(aim), tx=x+dx*37,ty=y+dy*37;
@@ -430,6 +483,7 @@ function render(t) {
     fill('#c6fff0',tx-3,ty,7,1);fill('#c6fff0',tx,ty-3,1,7);
   }
   hero(t);
+  drawLauncher(mountX,mountY,angle);
 }
 function score() {return Math.floor((peak-START_X)/10);}
 function finish() {
