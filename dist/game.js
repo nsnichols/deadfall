@@ -6,6 +6,7 @@ const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
+const BAT_SWAY = 95;
 const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -90,28 +91,22 @@ function fire() {
 }
 function flyHook(dt) {
   if (!shot) return;
-  const distance = Math.min(T.hookSpeed*dt,T.hookRange-shot.distance);
+  const distance = T.hookSpeed*dt;
   const steps = Math.ceil(distance/2);
   for (let i=0;i<steps;i++) {
     const x = shot.x+shot.dx*distance/steps, y = shot.y+shot.dy*distance/steps;
     if (solid(x,y)) {
       const length = Math.hypot(x-player.x,y-player.y);
-      if (length <= T.hookRange) {
-        rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
-        nudges.clear();
-        bufferedNudge = null;
-        swingDirection = Math.sign(player.vx);
-      } else setLineEvent('OUT OF RANGE');
+      rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
+      nudges.clear();
+      bufferedNudge = null;
+      swingDirection = Math.sign(player.vx);
       shot = null;
       return;
     }
     shot.x=x; shot.y=y;
   }
   shot.distance += distance;
-  if (shot.distance >= T.hookRange) {
-    shot=null;
-    setLineEvent('HOOK MISSED');
-  }
 }
 function constrainRope(dt) {
   if (!rope) return;
@@ -123,7 +118,7 @@ function constrainRope(dt) {
   const aiming=keys.has('Shift');
   const reelIn=!aiming && keys.has('ArrowUp'), reelOut=!aiming && keys.has('ArrowDown');
   const rate=reelIn===reelOut ? 0 : reelIn ? -T.reelIn : T.reelOut;
-  rope.length=clamp(length+rate*dt,T.minimumLine,T.hookRange);
+  rope.length=Math.max(T.minimumLine,length+rate*dt);
   const payingUnderLoad = rate>0 && rope.taut && distance>=length && radial>0;
   const pullingUnderLoad = rate<0 && distance>rope.length;
   if (payingUnderLoad || pullingUnderLoad) {
@@ -147,7 +142,7 @@ function constrainRope(dt) {
   }
 }
 function batPosition(b,t) {
-  return [b[0]+95*Math.sin(t*1.55+b[2]),b[1]+53*Math.sin(t*2.05+b[2]*2)];
+  return [b[0]+BAT_SWAY*Math.sin(t*1.55+b[2]),b[1]+53*Math.sin(t*2.05+b[2]*2)];
 }
 function lineSag() {
   return Math.min(55, Math.max(0,rope.length-Math.hypot(player.x-rope.x,player.y-rope.y))*.6);
@@ -165,6 +160,23 @@ function batCuts(bx,by) {
     ax=x;ay=y;
   }
   return false;
+}
+function checkBatCuts() {
+  if (!rope) return;
+  const margin=BAT_SWAY+T.batCutRadius;
+  const start=Math.max(Math.ceil(T.batStart/CELL),Math.floor((Math.min(rope.x,player.x)-margin)/CELL));
+  const end=Math.floor((Math.max(rope.x,player.x)+margin)/CELL);
+  for(let i=start;i<=end;i++) {
+    for(const bat of chunk(i).bats) {
+      const [x,y]=batPosition(bat,time);
+      if(!solid(x,y) && batCuts(x,y)) {
+        rope=null;
+        bufferedNudge=null;
+        setLineEvent('BAT CUT LINE');
+        return;
+      }
+    }
+  }
 }
 function applyNudge(direction) {
   const speed = Math.abs(player.vx);
@@ -222,17 +234,7 @@ function step(dt) {
       bufferedNudge=null;
     }
   }
-  for(let i=Math.floor(player.x/CELL)-2;i<=Math.floor(player.x/CELL)+2 && rope;i++) {
-    for(const bat of chunk(i).bats) {
-      const [x,y]=batPosition(bat,time);
-      if(!solid(x,y) && batCuts(x,y)) {
-        rope=null;
-        bufferedNudge=null;
-        setLineEvent('BAT CUT LINE');
-        break;
-      }
-    }
-  }
+  checkBatCuts();
   peak=Math.max(peak,player.x);
   camera=mix(camera,player.x-158,1-Math.exp(-5*dt));
   if (player.y>381 && rock(player.x,true)>=LAST_SOLID_LEDGE) finish();

@@ -4,7 +4,6 @@ const TUNING = Object.freeze({
   reelIn: 115,
   reelOut: 130,
   minimumLine: 28,
-  hookRange: 330,
   hookSpeed: 1050,
   aimSpeed: 2.5,
   nudge: 43,
