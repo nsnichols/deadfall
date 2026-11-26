@@ -11,7 +11,7 @@ const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aim, nudges, time;
-let swingDirection;
+let swingDirection, bufferedNudge;
 let mode = 'title', previousMode, lineEvent, lineEventTime;
 let records = [];
 try {
@@ -68,13 +68,14 @@ function reset(value) {
   player = {x:START_X,y:rock(START_X,true)-FEET_OFFSET,vx:0,vy:0};
   rope = null;
   shot = null;
-  camera = START_X-158; peak = START_X; aim = -0.55; nudges = new Set(); swingDirection = 0; time = 0; setLineEvent('');
+  camera = START_X-158; peak = START_X; aim = -0.55; nudges = new Set(); swingDirection = 0; bufferedNudge = null; time = 0; setLineEvent('');
 }
 function setLineEvent(label) {
   lineEvent = label;
   lineEventTime = label ? 1.5 : 0;
 }
 function fire() {
+  bufferedNudge = null;
   if (rope || shot) {
     setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
     rope = shot = null;
@@ -94,6 +95,7 @@ function flyHook(dt) {
       if (length <= T.hookRange) {
         rope = {x,y,length:Math.max(T.minimumLine,length),taut:false};
         nudges.clear();
+        bufferedNudge = null;
         swingDirection = Math.sign(player.vx);
       } else setLineEvent('OUT OF RANGE');
       shot = null;
@@ -159,6 +161,27 @@ function batCuts(bx,by) {
   }
   return false;
 }
+function applyNudge(direction) {
+  const speed = Math.abs(player.vx);
+  const boost = 1-clamp(speed/T.nudgeBoostSpeed,0,1);
+  const impulse = mix(T.nudge,T.maxNudge,boost);
+  const previousDirection = Math.sign(player.vx);
+  player.vx += direction*impulse;
+  const nextDirection = Math.sign(player.vx);
+  // An impulse that flips the hero directly does not refresh either nudge.
+  if (rope && nextDirection && nextDirection!==previousDirection) swingDirection=nextDirection;
+  nudges.add(direction);
+}
+function requestNudge(direction) {
+  const speed=Math.abs(player.vx);
+  const approachingTurn=rope?.taut && direction===-swingDirection &&
+    speed<=T.nudgeBufferSpeed && (player.x-rope.x)*swingDirection>0;
+  if (approachingTurn && (speed>=T.swingReversalSpeed || nudges.has(direction))) {
+    bufferedNudge={direction, expires:time+T.nudgeBufferTime};
+  } else if (!nudges.has(direction)) {
+    applyNudge(direction);
+  }
+}
 function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   if (keys.has('Shift')) aim+=T.aimSpeed*dt*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
@@ -180,16 +203,23 @@ function step(dt) {
     if (oldY>floor-FEET_OFFSET+1) {player.x=oldX;player.vx*=-.18;player.y=oldY;}
     else {player.y=floor-FEET_OFFSET;player.vy=player.vy>18?-player.vy*.13:Math.min(0,player.vy);player.vx*=Math.exp(-3*dt);}
   }
+  if (bufferedNudge && time>bufferedNudge.expires) bufferedNudge=null;
   if (rope?.taut && Math.abs(player.vx)>=T.swingReversalSpeed) {
     const direction=Math.sign(player.vx);
-    if (swingDirection && direction!==swingDirection) nudges.clear();
+    const reversed=swingDirection && direction!==swingDirection;
     swingDirection=direction;
+    if (reversed) {
+      nudges.clear();
+      if (bufferedNudge?.direction===direction) applyNudge(direction);
+      bufferedNudge=null;
+    }
   }
   for(let i=Math.floor(player.x/CELL)-2;i<=Math.floor(player.x/CELL)+2 && rope;i++) {
     for(const bat of chunk(i).bats) {
       const [x,y]=batPosition(bat,time);
       if(!solid(x,y) && batCuts(x,y)) {
         rope=null;
+        bufferedNudge=null;
         setLineEvent('BAT CUT LINE');
         break;
       }
@@ -457,13 +487,8 @@ window.addEventListener('keydown',e=>{
   keys.add(key);
   if(e.repeat) return;
   if(key===' ') fire();
-  if((key==='ArrowLeft'||key==='ArrowRight') && !e.shiftKey && !keys.has('Shift') && !nudges.has(key)) {
-    const previousDirection=Math.sign(player.vx);
-    player.vx+=key==='ArrowLeft'?-T.nudge:T.nudge;
-    // A direct reversal from a nudge cannot replenish that same impulse.
-    const direction=Math.sign(player.vx);
-    if (rope && direction && direction!==previousDirection) swingDirection=direction;
-    nudges.add(key);
+  if((key==='ArrowLeft'||key==='ArrowRight') && !e.shiftKey && !keys.has('Shift')) {
+    requestNudge(key==='ArrowLeft'?-1:1);
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e.key));
