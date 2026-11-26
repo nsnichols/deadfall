@@ -6,6 +6,7 @@ const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
+const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -39,6 +40,7 @@ function chunk(i) {
   const roof = [edge(i), 42+r()*44, 63+r()*38, 40+r()*30, 50+r()*56, 40+r()*36, 51+r()*35, 41+r()*40, edge(i+1)];
   const shelf = r() < .61;
   const floor = shelf ? [480, 475, 380-r()*48, 322-r()*27, 344-r()*53, 302-r()*24, 352-r()*42, 470, 480] : Array(9).fill(480);
+  if (i===0) floor.splice(0,floor.length,480,194,194,194,480,480,480,480,480);
   const bats = [];
   if (i*CELL >= T.batStart) {
     const density = clamp((i*CELL-T.batStart)/T.batRamp,0,1);
@@ -63,11 +65,10 @@ function reset(value) {
   seed = value;
   hash = hashSeed(seed);
   chunks = new Map();
-  const anchorX = 174, anchorY = rock(anchorX);
-  player = {x:79,y:176,vx:150,vy:105};
-  rope = {x:anchorX,y:anchorY,length:Math.hypot(player.x-anchorX,player.y-anchorY),taut:true};
+  player = {x:START_X,y:rock(START_X,true)-FEET_OFFSET,vx:0,vy:0};
+  rope = null;
   shot = null;
-  camera = 0; peak = 79; aim = -0.85; nudges = new Set(); swingDirection = 1; time = 0; setLineEvent('');
+  camera = START_X-158; peak = START_X; aim = -0.55; nudges = new Set(); swingDirection = 0; time = 0; setLineEvent('');
 }
 function setLineEvent(label) {
   lineEvent = label;
@@ -175,9 +176,9 @@ function step(dt) {
     if (player.vy<0) player.vy*=-.18;
   }
   const floor=rock(player.x,true);
-  if (floor<LAST_SOLID_LEDGE && player.y>floor-8) {
-    if (oldY>floor-7) {player.x=oldX;player.vx*=-.18;player.y=oldY;}
-    else {player.y=floor-8;player.vy=Math.min(0,-player.vy*.13);player.vx*=Math.exp(-3*dt);}
+  if (floor<LAST_SOLID_LEDGE && player.y>floor-FEET_OFFSET) {
+    if (oldY>floor-FEET_OFFSET+1) {player.x=oldX;player.vx*=-.18;player.y=oldY;}
+    else {player.y=floor-FEET_OFFSET;player.vy=player.vy>18?-player.vy*.13:Math.min(0,player.vy);player.vx*=Math.exp(-3*dt);}
   }
   if (rope?.taut && Math.abs(player.vx)>=T.swingReversalSpeed) {
     const direction=Math.sign(player.vx);
@@ -400,7 +401,7 @@ function render(t) {
   }
   hero(t);
 }
-function score() {return Math.floor((peak-79)/10);}
+function score() {return Math.floor((peak-START_X)/10);}
 function finish() {
   records.push({seed,distance:score()});
   records.sort((a,b)=>b.distance-a.distance);
@@ -418,7 +419,7 @@ function show(next) {
   $('scores').hidden=next==='scores';
   $('title').textContent={title:'DEADFALL',ended:'RUN OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
   $('message').textContent={
-    title:'Swing through the cavern. Keep clear of the abyss.',
+    title:'Fire your hook from the ledge and swing across the abyss.',
     ended:`You reached ${score()} m in cave ${seed}.`,
     pause:`Cave ${seed} · ${score()} m`,
     scores:records.length?'Best distances on this browser.':'No completed runs yet.'

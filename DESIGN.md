@@ -4,7 +4,7 @@ Deadfall is an endless side-scrolling cave game with a seed field and a browser-
 
 ## Hook and movement
 
-The hero starts suspended with forward velocity. Space fires a visible hook along a rotating aim reticle or releases the current hook. Hold Shift and press Left or Right to rotate the aim. The hook can attach to solid rock within range. A shot can be canceled in flight.
+The hero starts at rest on the edge of a launch ledge with the hook aimed at the ceiling ahead. Space fires a visible hook along a rotating aim reticle or releases the current hook. Hold Shift and press Left or Right to rotate the aim. The hook can attach to solid rock within range. A shot can be canceled in flight.
 
 The rope is a unilateral distance constraint. It removes outward radial velocity at full extension and leaves tangential velocity intact. Reeling in under tension conserves angular momentum by scaling tangential speed with the change in radius. Paying out while moving away from the anchor under tension trades speed for radius. Paying out while moving toward the anchor creates slack, so the player follows a ballistic arc until the rope catches. Left and Right each grant one directional impulse per swing direction. A natural swing reversal or fresh attachment restores both impulses. Pendulum motion loses energy to damping while the rope is taut and settles below the anchor without input. Gravity, shot range, reel rates, damping, impulse strength and bat difficulty live in a single tuning file.
 
