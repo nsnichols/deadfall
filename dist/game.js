@@ -9,7 +9,7 @@ const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aim, nudges, time;
-let mode = 'title', previousMode, warning = 0;
+let mode = 'title', previousMode, lineEvent, lineEventTime;
 let records = [];
 try {
   const saved = JSON.parse(localStorage.getItem('deadfall-scores'));
@@ -65,13 +65,19 @@ function reset(value) {
   player = {x:79,y:176,vx:150,vy:105};
   rope = {x:anchorX,y:anchorY,length:Math.hypot(player.x-anchorX,player.y-anchorY),taut:true};
   shot = null;
-  camera = 0; peak = 79; aim = -0.85; nudges = new Set(); time = 0; warning = 0;
+  camera = 0; peak = 79; aim = -0.85; nudges = new Set(); time = 0; setLineEvent('');
+}
+function setLineEvent(label) {
+  lineEvent = label;
+  lineEventTime = label ? 1.5 : 0;
 }
 function fire() {
   if (rope || shot) {
+    setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
     rope = shot = null;
     return;
   }
+  setLineEvent('');
   shot = {x:player.x,y:player.y,dx:Math.cos(aim),dy:Math.sin(aim),distance:0};
 }
 function flyHook(dt) {
@@ -85,14 +91,17 @@ function flyHook(dt) {
       if (length <= T.hookRange) {
         rope = {x,y,length:Math.max(T.minimumLine,length),taut:false};
         nudges.clear();
-      }
+      } else setLineEvent('OUT OF RANGE');
       shot = null;
       return;
     }
     shot.x=x; shot.y=y;
   }
   shot.distance += distance;
-  if (shot.distance >= T.hookRange || Math.hypot(shot.x-player.x,shot.y-player.y)>T.hookRange) shot=null;
+  if (shot.distance >= T.hookRange) {
+    shot=null;
+    setLineEvent('HOOK MISSED');
+  }
 }
 function constrainRope(dt) {
   if (!rope) return;
@@ -147,8 +156,8 @@ function batCuts(bx,by) {
   return false;
 }
 function step(dt) {
-  time+=dt; warning=Math.max(0,warning-dt);
-  if (keys.has('Control')) aim+=T.aimSpeed*dt*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
+  time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
+  if (keys.has('Shift')) aim+=T.aimSpeed*dt*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
   const oldX=player.x, oldY=player.y;
   player.vx *= Math.exp(-T.airDrag*dt);
   player.vy+=T.gravity*dt;
@@ -167,7 +176,12 @@ function step(dt) {
   }
   for(let i=Math.floor(player.x/CELL)-2;i<=Math.floor(player.x/CELL)+2 && rope;i++) {
     for(const bat of chunk(i).bats) {
-      if(batCuts(...batPosition(bat,time))) {rope=null;warning=1.35;break;}
+      const [x,y]=batPosition(bat,time);
+      if(!solid(x,y) && batCuts(x,y)) {
+        rope=null;
+        setLineEvent('BAT CUT LINE');
+        break;
+      }
     }
   }
   peak=Math.max(peak,player.x);
@@ -287,15 +301,17 @@ function render(t) {
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
   for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
     const [world,y]=batPosition(b,t),x=world-camera;
+    if(solid(world,y)) continue;
     const flap=Math.round(Math.sin(t*20+b[2])*5);
     fill('#311a34',x-9,y+flap,5,3);fill('#61324c',x-5,y-1,10,4);
     fill('#311a34',x+4,y+flap,5,3);fill('#bd6378',x-2,y-3,4,5);
     fill('#ffd09c',x+1,y-1,1,1);
   }
+  foreground(t);
   const x=player.x-camera,y=player.y;
   if(rope || shot) {
     const hook=rope||shot, hx=hook.x-camera, hy=hook.y;
-    const color=rope?.taut?'#ffd18d':'#a08070';
+    const color=rope?.taut?'#ffd18d':rope?'#dbc2ac':'#fff2cd';
     const sag=rope ? lineSag() : 0;
     if(sag>1) {
       ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x,y);
@@ -303,12 +319,12 @@ function render(t) {
     } else line(color,x,y,hx,hy);
     fill('#ffe8b1',hx-2,hy-2,4,4);
   }
-  if(!rope || keys.has('Control')) {
+  if(!rope || keys.has('Shift')) {
     const dx=Math.cos(aim),dy=Math.sin(aim), tx=x+dx*37,ty=y+dy*37;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
     fill('#c6fff0',tx-3,ty,7,1);fill('#c6fff0',tx,ty-3,1,7);
   }
-  hero(t);foreground(t);
+  hero(t);
 }
 function score() {return Math.floor((peak-79)/10);}
 function finish() {
@@ -361,12 +377,12 @@ window.addEventListener('keydown',e=>{
     else if(mode==='scores') show(previousMode);
     return;
   }
-  if(mode!=='run' || ![' ','Control','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
+  if(mode!=='run' || ![' ','Shift','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
   e.preventDefault();
   keys.add(key);
   if(e.repeat) return;
   if(key===' ') fire();
-  if((key==='ArrowLeft'||key==='ArrowRight') && !e.ctrlKey && !keys.has('Control') && !nudges.has(key)) {
+  if((key==='ArrowLeft'||key==='ArrowRight') && !e.shiftKey && !keys.has('Shift') && !nudges.has(key)) {
     player.vx+=key==='ArrowLeft'?-T.nudge:T.nudge;
     nudges.add(key);
   }
@@ -383,7 +399,7 @@ function frame(now) {
   last=now;
   render(mode==='title'?now/1000:time);
   $('distance').textContent=`${score()} m`;
-  $('rope').textContent=warning?'LINE CUT':rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':'READY';
+  $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':'READY';
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
