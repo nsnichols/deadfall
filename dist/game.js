@@ -108,14 +108,20 @@ function flyHook(dt) {
   }
   shot.distance += distance;
 }
-function constrainRope(dt) {
+function onGround() {
+  const floor=rock(player.x,true);
+  return floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
+}
+function aimingControls(grounded) {
+  return grounded || !rope || keys.has('Shift');
+}
+function constrainRope(dt, aiming) {
   if (!rope) return;
   const {x,y,length} = rope;
   const dx=player.x-x, dy=player.y-y, distance=Math.hypot(dx,dy);
   if (distance < .001) return;
   const nx=dx/distance, ny=dy/distance;
   const radial=player.vx*nx+player.vy*ny;
-  const aiming=keys.has('Shift');
   const reelIn=!aiming && keys.has('ArrowUp'), reelOut=!aiming && keys.has('ArrowDown');
   const rate=reelIn===reelOut ? 0 : reelIn ? -T.reelIn : T.reelOut;
   rope.length=Math.max(T.minimumLine,length+rate*dt);
@@ -201,9 +207,16 @@ function requestNudge(direction) {
 }
 function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
-  if (keys.has('Shift')) {
+  const grounded=onGround();
+  const aiming=aimingControls(grounded);
+  const horizontal=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+  if (aiming) {
     const tilt=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
     aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
+    if(horizontal) facing=horizontal;
+  }
+  if (grounded && player.vy>=0) {
+    player.vx=keys.has('Shift') ? 0 : horizontal*T.walkSpeed;
   }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
@@ -212,16 +225,23 @@ function step(dt) {
   player.vy+=T.gravity*dt;
   player.x+=player.vx*dt; player.y+=player.vy*dt;
   flyHook(dt);
-  constrainRope(dt);
+  constrainRope(dt,aiming);
   if (player.y<rock(player.x)+8) {
     if (player.y<rock(oldX)+8) {player.x=oldX;player.vx*=.48;}
     player.y=rock(player.x)+8;
     if (player.vy<0) player.vy*=-.18;
   }
   const floor=rock(player.x,true);
-  if (floor<LAST_SOLID_LEDGE && player.y>floor-FEET_OFFSET) {
-    if (oldY>floor-FEET_OFFSET+1) {player.x=oldX;player.vx*=-.18;player.y=oldY;}
-    else {player.y=floor-FEET_OFFSET;player.vy=player.vy>18?-player.vy*.13:Math.min(0,player.vy);player.vx*=Math.exp(-3*dt);}
+  const stepDown=grounded && player.vy>=0 && player.y>=oldY &&
+    floor-oldY-FEET_OFFSET<=Math.abs(player.x-oldX);
+  if (floor<LAST_SOLID_LEDGE && (player.y>floor-FEET_OFFSET || stepDown)) {
+    if (!grounded && oldY>floor-FEET_OFFSET+1) {
+      player.x=oldX;player.vx*=-.18;player.y=oldY;
+    } else {
+      player.y=floor-FEET_OFFSET;
+      player.vy=player.vy>18?-player.vy*.13:Math.min(0,player.vy);
+      if (!grounded) player.vx*=Math.exp(-3*dt);
+    }
   }
   if (bufferedNudge && time>bufferedNudge.expires) bufferedNudge=null;
   if (rope?.taut && Math.abs(player.vx)>=T.swingReversalSpeed) {
@@ -399,8 +419,7 @@ function sprite(rows, x, y) {
 function hero(t) {
   const x=Math.round(player.x-camera), y=Math.round(player.y);
   const sway=Math.round(Math.sin(t*11)*1.5);
-  const floor=rock(player.x,true);
-  const grounded=floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
+  const grounded=onGround();
   const stride=rope ? Math.round(Math.sin(t*8)*clamp(Math.abs(player.vx)/60,0,2)) : sway;
   ctx.save();
   ctx.translate(x,y);
@@ -410,8 +429,9 @@ function hero(t) {
   fill('#ba3648',-10-sway,-6+sway,4,1);
   if (grounded) {
     const bootY=FEET_OFFSET-standingBoot.length;
-    sprite(standingBoot,0,bootY);
-    sprite(standingBoot,-5,bootY);
+    const step=Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
+    sprite(standingBoot,step,bootY);
+    sprite(standingBoot,-5-step,bootY);
   } else {
     sprite(heroBoot,-1-stride,5);
     sprite(heroBoot,-5+stride,6);
@@ -495,7 +515,7 @@ function render(t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
-  if(!rope || keys.has('Shift')) {
+  if(aimingControls(onGround())) {
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*37,ty=y+dy*37;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
@@ -522,7 +542,7 @@ function show(next) {
   $('scores').hidden=next==='scores';
   $('title').textContent={title:'DEADFALL',ended:'RUN OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
   $('message').textContent={
-    title:'Fire your hook from the ledge and swing across the abyss.',
+    title:'Fire from the ledge, then walk off to swing across the abyss.',
     ended:`You reached ${score()} m in cave ${seed}.`,
     pause:`Cave ${seed} · ${score()} m`,
     scores:records.length?'Best distances on this browser.':'No completed runs yet.'
@@ -562,7 +582,7 @@ window.addEventListener('keydown',e=>{
   if(key===' ') fire();
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
-    if(e.shiftKey || keys.has('Shift')) facing=direction;
+    if(e.shiftKey || aimingControls(onGround())) facing=direction;
     else requestNudge(direction);
   }
 });

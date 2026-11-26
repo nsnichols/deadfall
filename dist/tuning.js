@@ -6,6 +6,7 @@ const TUNING = Object.freeze({
   minimumLine: 28,
   hookSpeed: 1050,
   aimSpeed: 2.5,
+  walkSpeed: 75,
   nudge: 43,
   maxNudge: 70,
   nudgeBoostSpeed: 120,
