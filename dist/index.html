@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadfall</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+<canvas id="cave" width="640" height="360" aria-label="Side-scrolling Deadfall cavern"></canvas>
+<header><div><strong>DEADFALL</strong><small> CAVERN RUNNER</small></div><div class="stats"><span id="rope">LINE TAUT</span><b id="distance">0 m</b><button id="scores">Scores</button></div></header>
+<section id="panel" aria-labelledby="title">
+<div class="card"><p class="kicker">CAVERN RUNNER</p><h1 id="title">DEADFALL</h1><p id="message">Swing through the cavern. Keep clear of the abyss.</p>
+<form id="launch"><label for="seed">Cave seed</label><div class="seed"><input id="seed" maxlength="40" required value="IRON-87"><button id="shuffle" type="button">New seed</button></div><button class="primary" id="play">Start run</button></form>
+<ol id="board" hidden></ol><button id="back" hidden>Back</button></div>
+</section>
+<footer><span><kbd>SPACE</kbd> Shoot / release</span><span><kbd>CTRL</kbd> + <kbd>← →</kbd> Aim</span><span><kbd>↑ ↓</kbd> Reel</span><span><kbd>← →</kbd> Nudge</span><span><kbd>ESC</kbd> Pause</span></footer>
+</main>
+<script defer src="tuning.js"></script><script defer src="game.js"></script>
+</body>
+</html>
