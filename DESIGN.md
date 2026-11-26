@@ -1,0 +1,21 @@
+# Deadfall
+
+Deadfall is an endless side-scrolling cave game with a seed field and a browser-local top-ten scoreboard. The score is the farthest eastward point reached from launch, displayed in meters. A run ends when the hero falls into the abyss. Players can restart the same cave or generate a new seed.
+
+## Hook and movement
+
+The hero starts suspended with forward velocity. Space fires a visible hook along a rotating aim reticle or releases the current hook. Hold Ctrl and press Left or Right to rotate the aim. The hook can attach to solid rock within range. A shot can be canceled in flight.
+
+The rope is a unilateral distance constraint. It removes outward radial velocity at full extension and leaves tangential velocity intact. Reeling in under tension conserves angular momentum by scaling tangential speed with the change in radius. Paying out while moving away from the anchor under tension trades speed for radius. Paying out while moving toward the anchor creates slack, so the player follows a ballistic arc until the rope catches. Left and Right each grant one directional impulse per attachment and ensuing free flight. A fresh attachment restores both impulses. Gravity, shot range, reel rates, impulse strength and bat difficulty live in a single tuning file.
+
+## Cavern
+
+A seed determines independent sequential cave chunks. The ceiling provides a continuous chain of targets with jagged outcroppings and stalactites. The lower cave alternates between shelves, stalagmites and wide openings into a fatal abyss. Rock collisions are shared by the hero, hook and terrain renderer. Bats enter after the opening stretch and sever the rope when they cross it. Their density increases with depth.
+
+## Art
+
+An original 1980s action-film hero in a red headband swings against charcoal rock, teal underground water and warm mineral glints. The canvas renders in low resolution with crisp pixels. Independent parallax layers animate drips, rivers and waterfalls. Foreground rock frames the view, and mushrooms and metal veins decorate traversable terrain. Precious metals are scenery for this release.
+
+## Verification
+
+Check deterministic seeds, hook attachment and release, air reattachment, slack and taut reel behavior, directional impulse limits, bat rope cuts, abyss deaths and local score persistence. The game uses plain HTML, CSS and JavaScript and runs without dependencies.
