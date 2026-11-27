@@ -3,6 +3,10 @@
 const T = TUNING;
 const canvas = document.querySelector('#cave');
 const ctx = canvas.getContext('2d');
+const lightMask = document.createElement('canvas');
+lightMask.width = canvas.width;
+lightMask.height = canvas.height;
+const lightCtx = lightMask.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
@@ -354,6 +358,7 @@ function backdrop(t) {
   }
 }
 function terrain(t) {
+  const mushrooms=[];
   const start=Math.floor(camera/CELL), end=Math.floor((camera+W)/CELL);
   for(let x=0;x<W;x+=2) {
     const world=camera+x, ceiling=rock(world), floor=rock(world,true);
@@ -386,11 +391,13 @@ function terrain(t) {
       if(floor<LAST_SOLID_LEDGE && a>.58) {
         const sway=Math.round(Math.sin(t*2+offset));
         fill('#baa296',x,floor-6,2,6);
-        fill('#9f5267',x-3+sway,floor-8,8,3);
-        fill('#eaa891',x-1+sway,floor-9,3,2);
+        fill('#2b7667',x-3+sway,floor-8,8,3);
+        fill('#5cba91',x-1+sway,floor-9,3,2);
+        mushrooms.push({x:x+sway,y:floor-8,glow:.51+.17*Math.sin(t*2.3+offset)});
       }
     }
   }
+  return mushrooms;
 }
 function foreground(t) {
   const scroll=camera*1.24;
@@ -407,30 +414,31 @@ function foreground(t) {
   }
 }
 const heroPalette = {
-  o:'#252032', h:'#483039', H:'#805047',
-  r:'#ba3648', R:'#ff6759', s:'#ad684e', S:'#e49a69', L:'#ffca92',
-  v:'#485344', V:'#77815a', G:'#b4a76c', p:'#34414e', P:'#617483',
-  b:'#533c39', B:'#a67750', g:'#808d94'
+  o:'#211d30', h:'#865033', H:'#df9a42', L:'#ffd16d',
+  s:'#9f604c', S:'#dea279', d:'#33364a',
+  v:'#24414b', V:'#367581', G:'#69abb0',
+  r:'#943e53', R:'#d55b59', F:'#ffd78c', p:'#334350', P:'#607e89',
+  b:'#513a38', B:'#9a6d4a'
 };
 const heroBody = [
-  '.....oooo........',
-  '...oohHHho.......',
-  '..ohhHHHHho......',
-  '..rRRRRRRRro.....',
-  '...orrsSSLso.....',
-  '....osSSoLso.....',
-  '....osSLSSLso....',
-  '.....osSSSo......',
-  '....ooSSso.......',
-  '..ooVGoSoo.......',
-  '.oVGGvso.........',
-  '.oVGvvso.........',
-  '..oVvvso.........',
-  '..oVGvvo.........',
-  '..oVGvvo.........',
-  '...oVvvo.........',
-  '...oBbbbo........',
-  '...oPPppo........'
+  '.....ooooo.....',
+  '...ooLLLHoo....',
+  '..oLHHHHHHho...',
+  '..oHHhHHHHho...',
+  '.oohhhhhhhhh...',
+  '...odsSSsSo....',
+  '...odSSdSSo....',
+  '....odSSsSo....',
+  '....oodSSo.....',
+  '..oovGoSSo.....',
+  '.ovVGVRvo......',
+  '.oVVGRVvo......',
+  '.oVvRVGvo......',
+  '.ovRVVVvo......',
+  '..oRVVvvo......',
+  '...oVrvo.......',
+  '...orFRro......',
+  '...oPPppo......'
 ];
 const heroBoot = [
   'oPPo.',
@@ -449,7 +457,7 @@ function sprite(rows, x, y, shear=0) {
     }
   }
 }
-function hero(t) {
+function hero(t, lamp) {
   const x=Math.round(player.x-camera), y=Math.round(player.y);
   const sway=Math.round(Math.sin(t*11)*1.5);
   const grounded=onGround();
@@ -457,21 +465,21 @@ function hero(t) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(facing,1);
-  const shear=grounded ? 0 : lean*.54;
-  const headShift=Math.round(8*shear);
-  fill('#ba3648',headShift-8,-8,5,2);
-  fill('#ff6759',headShift-11-sway,-7+sway,5,1);
-  fill('#ba3648',headShift-10-sway,-6+sway,4,1);
+  const {shear}=lamp;
   if (grounded) {
     const bootY=FEET_OFFSET-standingBoot.length;
     const step=Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
     sprite(standingBoot,step,bootY);
     sprite(standingBoot,-5-step,bootY);
   } else {
-    sprite(heroBoot,-1-stride,5,shear);
-    sprite(heroBoot,-5+stride,6,shear);
+    const extension=rope ? Math.round(lean*2) : 0;
+    sprite(heroBoot,-1-stride,5+extension,shear);
+    sprite(heroBoot,-5+stride,6+extension,shear);
   }
   sprite(heroBody,-7,-11,shear);
+  fill('#352c3d',lamp.offset-2,-10,4,4);
+  fill('#d39f5b',lamp.offset-1,-10,3,3);
+  fill(lamp.output>.82?'#fff7ca':'#ffe39d',lamp.offset,-9,3,2);
   ctx.restore();
 }
 function drawLauncher(x,y,angle) {
@@ -487,6 +495,9 @@ function drawLauncher(x,y,angle) {
     const color=['#262734','#8f9398','#c3c9c4','#5f6973','#262734'][offset+2];
     line(color,gripX-dy*offset,gripY+dx*offset,muzzleX-dy*offset,muzzleY+dx*offset);
   }
+  fill('#332a38',gripX-2-dy*2,gripY-2+dx*2,5,5);
+  fill('#bd8653',gripX-1-dy*2,gripY-1+dx*2,3,3);
+  fill('#f4c686',gripX-dy*2,gripY+dx*2,1,1);
   line('#d2925b',muzzleX+dy*2,muzzleY-dx*2,muzzleX-dy*2,muzzleY+dx*2);
 }
 function drawClaw(x,y,angle,spread) {
@@ -511,8 +522,62 @@ function drawClawSparks(x,y,angle,age) {
     fill(age<.10?'#fff1b7':'#d79056',x+Math.cos(direction)*distance,y+Math.sin(direction)*distance,2,1);
   }
 }
+function helmetLamp(t) {
+  const grounded=onGround();
+  const shear=grounded ? 0 : lean*.54;
+  const offset=4+Math.round(9*shear);
+  const aiming=aimingControls();
+  const bob=grounded && Math.abs(player.vx)>5 ? Math.sin(player.x*.25)*.08 : Math.sin(t*4)*.025;
+  const pitch=aiming ? aimPitch : -.14+lean*.19;
+  const localAngle=pitch+bob;
+  return {
+    x:Math.round(player.x-camera)+facing*(offset+1),
+    y:Math.round(player.y)-8,
+    angle:facing===1 ? localAngle : Math.PI-localAngle,
+    output:.86+Math.sin(t*7)*.06+Math.sin(t*19)*.035,
+    shear,offset
+  };
+}
+function lightFade(x,y,radius,strength) {
+  const gradient=lightCtx.createRadialGradient(x,y,0,x,y,radius);
+  gradient.addColorStop(0,`rgba(255,255,255,${strength})`);
+  gradient.addColorStop(.48,`rgba(255,255,255,${strength*.62})`);
+  gradient.addColorStop(1,'rgba(255,255,255,0)');
+  lightCtx.fillStyle=gradient;
+  lightCtx.fillRect(x-radius,y-radius,radius*2,radius*2);
+}
+function drawCaveLighting(lamp,mushrooms) {
+  lightCtx.globalCompositeOperation='source-over';
+  lightCtx.clearRect(0,0,W,H);
+  lightCtx.fillStyle='rgba(3,6,15,.87)';
+  lightCtx.fillRect(0,0,W,H);
+  lightCtx.globalCompositeOperation='destination-out';
+  const {x,y,angle,output}=lamp;
+  lightFade(x,y,58,output*.65);
+  for (const [spread,strength] of [[.43,.40],[.34,.69]]) {
+    const reach=272;
+    const left=angle-spread, right=angle+spread;
+    lightCtx.save();
+    lightCtx.beginPath();
+    lightCtx.moveTo(x,y);
+    lightCtx.lineTo(x+Math.cos(left)*reach,y+Math.sin(left)*reach);
+    lightCtx.lineTo(x+Math.cos(right)*reach,y+Math.sin(right)*reach);
+    lightCtx.closePath();
+    lightCtx.clip();
+    lightFade(x,y,reach,output*strength);
+    lightCtx.restore();
+  }
+  for (const mushroom of mushrooms) lightFade(mushroom.x,mushroom.y,21,mushroom.glow);
+  ctx.drawImage(lightMask,0,0);
+  for (const {x,y,glow} of mushrooms) {
+    fill(`rgba(94,224,163,${glow})`,x-3,y,8,2);
+    fill(`rgba(165,255,200,${glow+.15})`,x-1,y-1,3,1);
+  }
+}
 function render(t) {
-  backdrop(t);terrain(t);
+  backdrop(t);
+  const mushrooms=terrain(t);
+  const lamp=helmetLamp(t);
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
   for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
     const [world,y]=batPosition(b,t),x=world-camera;
@@ -523,6 +588,7 @@ function render(t) {
     fill('#ffd09c',x+1,y-1,1,1);
   }
   foreground(t);
+  drawCaveLighting(lamp,mushrooms);
   const x=player.x-camera,y=player.y;
   const mountX=Math.round(x), mountY=Math.round(y);
   const hook=rope||shot;
@@ -557,7 +623,7 @@ function render(t) {
     fill('#c6fff0',tx-RETICLE_RADIUS,ty,RETICLE_RADIUS*2+1,1);
     fill('#c6fff0',tx,ty-RETICLE_RADIUS,1,RETICLE_RADIUS*2+1);
   }
-  hero(t);
+  hero(t,lamp);
   drawLauncher(mountX,mountY,angle);
 }
 function score() {return Math.floor((peak-START_X)/10);}

@@ -14,7 +14,7 @@ A seed determines independent sequential cave chunks. The ceiling provides a con
 
 ## Art
 
-An original 1980s action-film hero in a red headband swings against charcoal rock, teal underground water and warm mineral glints. The canvas renders in low resolution with crisp pixels. Independent parallax layers animate drips, rivers and waterfalls. Foreground rock frames the view, and mushrooms and metal veins decorate traversable terrain. Precious metals are scenery for this release.
+A cave surveyor in an amber helmet, teal coveralls and a red climbing harness swings against charcoal rock, teal underground water and warm mineral glints. An animated headlamp lights a moving cone through the darkness, and bioluminescent mushrooms glow along the ledges. The canvas renders in low resolution with crisp pixels. Independent parallax layers animate drips, rivers and waterfalls. Foreground rock frames the view, and mushrooms and metal veins decorate traversable terrain. Precious metals are scenery for this release.
 
 ## Verification
 
