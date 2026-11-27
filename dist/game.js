@@ -558,7 +558,7 @@ function growStalkMushroom(world,floor,t,r,color) {
   const width=5+Math.floor(r()*12);
   const phase=r()*Math.PI*2;
   const x=world-camera;
-  const glow=r()<.33 ? .52+.19*Math.sin(t*2.2+phase) : 0;
+  const glow=.29+r()*.36+.09*Math.sin(t*2.2+phase);
   const height=6+Math.floor(r()*12);
   const stemWidth=1+Math.floor(r()*3);
   const bend=Math.round(Math.sin(t*2+phase)*height/11);
@@ -592,7 +592,7 @@ function growShelfMushrooms(index,floor) {
 
     const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
     const phase=r()*Math.PI*2;
-    const luminous=r()<.33;
+    const brightness=.29+r()*.36;
     const overhang=r()<.53 ? 14+Math.floor(r()*6) : 5+Math.floor(r()*5);
     const wrap=9+Math.floor(r()*10);
     const tiers=2+Math.floor(r()*2);
@@ -607,7 +607,7 @@ function growShelfMushrooms(index,floor) {
         y:wallY+i*spacing,width:reach+inset,depth:4+Math.floor(r()*3)});
 
     }
-    mushrooms.push({kind:'shelf',color,phase,luminous,caps});
+    mushrooms.push({kind:'shelf',color,phase,brightness,caps});
   }
   return mushrooms;
 }
@@ -658,9 +658,7 @@ function paintShelfCap(cap,color,glow) {
       fill(color.rim,end+side,front,1,1);
     }
   }
-  if(glow) {
-    shelfBand(cap,-wrap+4,overhang-2,top,`rgba(${color.glow},${glow*.8})`);
-  }
+  shelfBand(cap,-wrap+4,overhang-2,top,`rgba(${color.glow},${glow*.8})`);
 }
 function paintMushroom(mushroom) {
   const {kind,color,glow,stem,caps}=mushroom;
@@ -678,7 +676,7 @@ function paintMushroom(mushroom) {
     fill(color.gills,left,y,width,2);
     fill(color.cap,left,y-depth+1,width,depth);
     fill(color.rim,left+1,y-depth,width-2,1);
-    if(glow) fill(`rgba(${color.glow},${glow+.22})`,x-width*.23,y-depth,Math.max(1,Math.floor(width*.32)),1);
+    fill(`rgba(${color.glow},${glow+.22})`,x-width*.23,y-depth,Math.max(1,Math.floor(width*.32)),1);
     if(width>=10) {
       for(let spot=2;spot<width-2;spot+=4) {
         fill(color.rim,left+spot,y-depth+1+spot%3,spot%2+1,1);
@@ -724,7 +722,7 @@ function terrain(t) {
     for(const mushroom of shelfMushrooms(i)) {
       mushrooms.push({
         ...mushroom,
-        glow:mushroom.luminous ? .53+.15*Math.sin(t*2.2+mushroom.phase) : 0,
+        glow:mushroom.brightness+.09*Math.sin(t*2.2+mushroom.phase),
         caps:mushroom.caps.map(cap=>({...cap,x:cap.x-camera,wallX:cap.wallX-camera}))
       });
     }
@@ -985,7 +983,6 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
     lightCtx.restore();
   }
   for(const {caps,glow} of mushrooms) {
-    if(!glow) continue;
     const cap=caps[0];
     lightFade(cap.x,cap.y,13+cap.width*.85,glow);
   }
@@ -1017,9 +1014,7 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
       }
     }
   }
-  for(const mushroom of mushrooms) {
-    if(mushroom.glow) paintMushroom(mushroom);
-  }
+  for(const mushroom of mushrooms) paintMushroom(mushroom);
 }
 function render(t) {
   const waterfalls=backdrop(t);
@@ -1034,9 +1029,6 @@ function render(t) {
     fill('#311a34',x-9,y+flap,5,3);fill('#61324c',x-5,y-1,10,4);
     fill('#311a34',x+4,y+flap,5,3);fill('#bd6378',x-2,y-3,4,5);
     batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
-  }
-  for(const mushroom of mushrooms) {
-    if(!mushroom.glow) paintMushroom(mushroom);
   }
   foreground(t);
   drawCaveLighting(lamp,mushrooms,riverGlow(t),roofShafts(),t);
