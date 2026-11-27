@@ -613,3 +613,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 99183c28a2a87990efa74dd75d7673f3d955c0073258650f2b235c973d5f9841 -->
 
 > ok... the game is weirdly squashed when extending out the full width in mobile, so that's not great... let's go back to not messing up the aspect ratio please
+
+## Prompt 99
+
+<!-- codex-prompt b58c582cf655d27f186b8862542d21af30ef3cb37ceb15d446cbe68fa15d760a -->
+
+> on mobile, make surre that no text is selectable. it keeps highlighting text.
