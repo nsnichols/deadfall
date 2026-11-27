@@ -12,7 +12,7 @@ const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
-let swingDirection, bufferedPump, leanDirection, leanUntil, lean;
+let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let mode = 'title', previousMode, lineEvent, lineEventTime;
 let records = [];
 try {
@@ -69,6 +69,7 @@ function reset(value) {
   player = {x:START_X,y:rock(START_X,true)-FEET_OFFSET,vx:0,vy:0};
   rope = null;
   shot = null;
+  resetPumpTiming();
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; setLineEvent('');
 }
 function setLineEvent(label) {
@@ -100,6 +101,7 @@ function flyHook(dt) {
       rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
       pumps.clear();
       bufferedPump = null;
+      resetPumpTiming();
       swingDirection = Math.sign(player.vx);
       shot = null;
       return;
@@ -184,14 +186,24 @@ function checkBatCuts() {
     }
   }
 }
-function applyPump(direction, atReversal=false) {
+function resetPumpTiming() {
+  pumpTiming={turn:0,lastTurn:-2,streak:0,until:-1};
+}
+function applyPump(direction) {
   const dx=player.x-rope.x, dy=player.y-rope.y;
   const radius=Math.hypot(dx,dy)||1;
   const side=dy<0?-1:1;
   const tx=dy/radius*side, ty=-dx/radius*side;
   const tangentSpeed=player.vx*tx+player.vy*ty;
   const boost=1-clamp(Math.abs(tangentSpeed)/T.pumpBoostSpeed,0,1);
-  const impulse=direction*mix(T.pump,T.maxPump,boost)*(atReversal ? T.pumpTurnBoost : 1);
+  let multiplier=1;
+  if (direction===swingDirection && time<=pumpTiming.until && pumpTiming.lastTurn!==pumpTiming.turn) {
+    const consecutive=pumpTiming.lastTurn===pumpTiming.turn-1;
+    pumpTiming.streak=consecutive ? Math.min(T.pumpStreakLimit,pumpTiming.streak+1) : 1;
+    pumpTiming.lastTurn=pumpTiming.turn;
+    multiplier=T.pumpTurnBoost+(pumpTiming.streak-1)*T.pumpStreakBoost;
+  }
+  const impulse=direction*mix(T.pump,T.maxPump,boost)*multiplier;
   const previousDirection=Math.sign(player.vx);
   player.vx+=tx*impulse;
   player.vy+=ty*impulse;
@@ -255,10 +267,11 @@ function step(dt) {
     }
   }
   if (bufferedPump && time>bufferedPump.expires) bufferedPump=null;
-  if (rope?.taut && !grounded && time>=leanUntil &&
+  if (rope?.taut && !grounded && swingDirection && time>=leanUntil &&
       Math.abs(player.x-rope.x)<2 && Math.hypot(player.vx,player.vy)<3) {
     pumps.clear();
     swingDirection=0;
+    resetPumpTiming();
   }
   if (rope?.taut && Math.abs(player.vx)>=T.swingReversalSpeed) {
     const direction=Math.sign(player.vx);
@@ -266,7 +279,9 @@ function step(dt) {
     swingDirection=direction;
     if (reversed) {
       pumps.clear();
-      if (bufferedPump?.direction===direction) applyPump(direction,true);
+      pumpTiming.turn++;
+      pumpTiming.until=time+T.pumpTurnWindow;
+      if (bufferedPump?.direction===direction) applyPump(direction);
       bufferedPump=null;
     }
   }
