@@ -781,3 +781,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt e2fc8e443b1a3b747b8370a8f72c70ba62820e00f606204d65cc3733b19b12f4 -->
 
 > the tremors sound needs work. I needs to be a deep rumble that builds and then tails off
+
+## Prompt 127
+
+<!-- codex-prompt 7857d8ff7141cb377b11438bebb8623b30d28c41b7d8a618a37ee45e759727dd -->
+
+> after you're done with that push
