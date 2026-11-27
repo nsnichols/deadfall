@@ -805,3 +805,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 564c93c22bd1d157b23034df286d964105b694c777ee4cd4d22a71de68f326b9 -->
 
 > push when you're done
+
+## Prompt 131
+
+<!-- codex-prompt 7a4bc6a10e0425cf40d904c29c3992512987141598a10603e79509de4ceef206 -->
+
+> it sounds like an ocean wave not a deep grinding rumble
