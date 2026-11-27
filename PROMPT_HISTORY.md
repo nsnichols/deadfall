@@ -793,3 +793,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 8621b73a21556f4aceec5679a9c7ad688d3783f3c9d04f02fd940d3a4fd36398 -->
 
 > the tremors still don't sound like an earthquake. it should be a deep rumble. maybe the entire screen can shake a bit. deep rumble
+
+## Prompt 129
+
+<!-- codex-prompt 60df15d68637e65a1f0e90fd37b1a84fe2f6b944d74feb2c7ad773aafab286f1 -->
+
+> one final thing. walking up a slope on guano should be impossible. the character can only slide downhill once the slope is over 6% in the direction he is trying to move
