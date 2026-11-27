@@ -721,3 +721,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt e0f722191a4aca1c8b85ba802373a6f14cfe5a055230845a15e339cc6a3c1e85 -->
 
 > push
+
+## Prompt 117
+
+<!-- codex-prompt 46f482279faf1738d257854e4ea12c3f6e22ccd2162632d0edaf52bf9541aca8 -->
+
+> Ok, the game over screen is too busy. the cave seed is duplicatd. the score can should be a single line with the formula in parenthesis. Remove the space between the number and m
