@@ -685,3 +685,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt ff59f597652a75cf0fa8e1abd8d64d47dd0eac088d48b9d21304b6052f05e3cf -->
 
 > the rope shouldn't clip through terrain. when the character falls often times it looks like the rope is going straight through the terrain
+
+## Prompt 111
+
+<!-- codex-prompt 750fa09e8d32fed4752dc9ca5264717c52b45a7ad745d1f4f43e5772af102985 -->
+
+> I want to make the final score more interesting. It should be distance with a speed bonus.
