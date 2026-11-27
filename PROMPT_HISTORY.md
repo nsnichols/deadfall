@@ -625,3 +625,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt a43aac4fd2f0310e37eed9bd8fc1848bc698366dc4ae1a2b5d25d47edeba9d1d -->
 
 > the ratio feels wrong on my iphone 16 pro still
+
+## Prompt 101
+
+<!-- codex-prompt 31e10092bd7ed5abd8e3f71556a419f3cccf9c1da3e7876904ae030f36cbbfd4 -->
+
+> ok, double tap shouldn't zoom either in mobile. make sure all that stuff is disabled
