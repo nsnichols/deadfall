@@ -10,7 +10,21 @@
 <body>
 <main id="stage" data-screen="title">
 <canvas id="cave" width="800" height="450" aria-label="Side-scrolling Deadfall cavern"></canvas>
-<header><div><strong>DEADFALL</strong></div><div class="stats"><span id="rope">READY</span><b id="distance">0 m</b><button id="mute" type="button" aria-pressed="false">Enable sound</button><button id="scores">Scores</button><button id="touch-pause" type="button" hidden>Pause</button><button id="fullscreen" type="button" hidden>Fullscreen</button></div><div id="trip" hidden><label for="trip-bar">Hallucination</label><progress id="trip-bar" value="0"></progress></div></header>
+<header>
+  <div class="game-brand"><strong>DEADFALL</strong></div>
+  <div class="stats">
+    <span id="rope">READY</span>
+    <b id="distance">0 m</b>
+    <button id="mobile-menu" type="button" aria-label="Game options" aria-controls="game-options" aria-expanded="false" hidden>...</button>
+    <div id="game-options">
+      <button id="mute" type="button" aria-pressed="false">Enable sound</button>
+      <button id="scores">Scores</button>
+      <button id="touch-pause" type="button" hidden>Pause</button>
+      <button id="fullscreen" type="button" hidden>Fullscreen</button>
+    </div>
+  </div>
+  <div id="trip" hidden><label for="trip-bar">Hallucination</label><progress id="trip-bar" value="0"></progress></div>
+</header>
 <section id="panel" data-screen="title" aria-labelledby="title">
   <div class="card">
     <div class="masthead">

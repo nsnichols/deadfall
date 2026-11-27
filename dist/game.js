@@ -8,7 +8,8 @@ lightMask.width = canvas.width;
 lightMask.height = canvas.height;
 const lightCtx = lightMask.getContext('2d');
 const $ = (id) => document.getElementById(id);
-const W = canvas.width, H = canvas.height, CELL = 256;
+let W = canvas.width;
+const H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
 const OPENING_INTERVAL = 7;
 const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
@@ -18,7 +19,7 @@ const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
 const MAX_WALK_GRADE = Math.tan(T.maxWalkSlopeDegrees*Math.PI/180);
 const keys = new Set();
 const touchKeys = new Set();
-let touchAiming=false, mobilePortrait=false;
+let touchAiming=false, mobilePortrait=false, mobileDisplay=false;
 const pressed=(key)=>keys.has(key) || touchKeys.has(key);
 let spacePress = null;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -1233,7 +1234,8 @@ function updateWaterfallAudio(waterfalls) {
 function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
   lightCtx.globalCompositeOperation='source-over';
   lightCtx.clearRect(0,0,W,H);
-  lightCtx.fillStyle=`rgba(3,6,15,${.87-strength*.32})`;
+  const darkness=mobileDisplay ? .64-strength*.25 : .87-strength*.32;
+  lightCtx.fillStyle=`rgba(3,6,15,${darkness})`;
   lightCtx.fillRect(0,0,W,H);
   lightCtx.globalCompositeOperation='destination-out';
   const {x,y,angle,output}=lamp;

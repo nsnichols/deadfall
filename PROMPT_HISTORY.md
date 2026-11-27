@@ -1,0 +1,585 @@
+# Deadfall prompt history
+
+The user prompts from the Deadfall development session, in chronological order. Prompts are quoted as written, with recognizable credentials and personal identifiers redacted.
+
+<!-- codex-prompt-omitted 0de129c09865992582a962da49302fb69ac2a6f0dae39257de6721b98b62fd1a -->
+<!-- codex-prompt-omitted 2b70baa6eb28aae9b593dec6dc455d4648d01d457ec9c05658078343f36eec4a -->
+
+## Prompt 1
+
+<!-- codex-prompt 652aa8d2d5013a5f588f2570f2244c82867bedbd784c902a4d371e473c6237cf -->
+
+> I want you to create a game that runs in the browser. You are free to pick the technologies, but I want the game to be the following:
+>
+> A side-scrolling game with parelax foreground and backgrounds. The setting is a massive cave, or a cliff face. there should be outcroppings and stalagtites and stalagmites. But many areas where the floor just falls away entirely into an abyss. The caverns should be randomly generated from seeds.
+>
+> The main mechanism of motility in the game is a grappling hook (think ninja rope from the Worms games). Character needs to navigate the cavern and get as far as possible using just the grappeling hook to shoot out and connect and then swing across space. The grappling hook can be released and reshot while the character is in the air. The physics should be semi-realistic. The player can pull them selves in which increases their angular momentum and let themselves fall back which reduces it, but makes their swings longer. If they add slack while moving mostly upward, it should only add slack to the rope, so when their upward momentum ceases, they will drop and take longer to snap back.
+>
+> The controls should use the arrow keys. up: reel in. down: real out. left: add a bit of momentum to the left. right: add a bit of momentum to the right (the momentum shouldn't be additive based on holding down the key or tapping it. Once you've pressed it and you're swinging way, further presses add nothing).
+>
+> The game should keep track of the distance the character traveles and save it in a scoreboard. The physics of the grappling hook behavior should be easily tunable so I can tweak them after play testing. As you progress in distance, bats should show up which will cut the rope if they fly through it, which increases the difficulty.
+>
+> spacebar shoots the grappeling hook in whatever direction it's being aimed, or releases the hook. the ctrl key when held down switches the left and right keys to aim the grappeling hook instead.
+>
+> The art should be pixel-art in the style of 80s action hero movies. All the sprites need to be animated. I want to see things like dripping water in the fore and background, mushrooms, underground rivers and waterfalls. Precious metals that can be collected in the future, etc.
+
+## Prompt 2
+
+<!-- codex-prompt accc3a0ec2f351ee173ce2cb5bb5046bec22ca9fedd2121e6e9e4a47fe06ecb5 -->
+
+> make sure you write a design doc first
+
+## Prompt 3
+
+<!-- codex-prompt 3c4b9e8c92c507d0610f46a40407b60f9c8e296373e0189180bdb8180e40c970 -->
+
+> make sure you use git to track the changes
+
+## Prompt 4
+
+<!-- codex-prompt 264f4436fe11d43992f18fa8a5c22c17c9322fa389c2b2dbcc69e40db5758085 -->
+
+> sometimes the rope seems to disconnect for no reason. additionally, using ctrl to aim is probematic, it's triggering desktop switching on my mac
+
+## Prompt 5
+
+<!-- codex-prompt c07c4675748e631c983552ec7b6b1ec673b020999f8af7123f7a8ac36c852ef9 -->
+
+> the nudge doesn't seem to help once you've used it, it should reapply once you switch dirctions in a swing. Also, over time if the user isn't inputing anything the momentum should tail off and the pendulum should stop
+
+## Prompt 6
+
+<!-- codex-prompt 97d3924e2b1733076f38fa80a08456b91413ed23e93715c0513c194a90fcaa57 -->
+
+> there are a few too many waterfalls in the background, also can we make the pixel art a little cleaner? and the clipping on the character is not right. there's a black box around him. Increase the resolution a bit and make nicer art
+
+## Prompt 7
+
+<!-- codex-prompt 24cb53934a4dbb81845fece88b156700bf458b7e911b2bfc0a18c242e6739f02 -->
+
+> have the character always start on the edge of cliff not in mid air
+
+## Prompt 8
+
+<!-- codex-prompt 346f8cfe9699d3ccaf75df8f7ddb56ee3ae38ae2a2f8b3e2faddc1cd0c230c01 -->
+
+> this is much better, but make the nudges a bit more forgiving. if the direction is about to change, they should still count for momentum in the opposite direction. they are very hard to time right now. also, the slower the pendumlum is swining, the more the nudge should do. up to a reasonable max
+
+## Prompt 9
+
+<!-- codex-prompt e800cad6770ab3d4b0aa67d8964479a0e8cda23c05ae84eb9fb0bb5e5acce89a -->
+
+> the character needs to have the grappling hoook gun point at where the rope is pointing. it's always pointing to the ground right now. also the grappeling animation should look cool, shoot out a big claw that grabs the rock
+
+## Prompt 10
+
+<!-- codex-prompt 3b13dfa39c8c3df50e0eab8ec7a5634d478463ca6ab24ed2e9ef15234ab9c92d -->
+
+> also, the hero is not standing on the land, he's floating and weirdly shuffling his feet
+
+## Prompt 11
+
+<!-- codex-prompt 496727857978c027b8a73b20de2bccf61d7f191acb5786aa687b70ff6527d6a9 -->
+
+> ok, update on how aiming works. shift still enables it, but up/down should move it up and down, left/right should flip the direction the character is facing
+
+## Prompt 12
+
+<!-- codex-prompt b622840e10af77c1c775112097a49e9d8385a22743c5a69c2bb8ecae59552023 -->
+
+> there shouldn't be a max length on the rope. It can keep going until it hits something
+
+## Prompt 13
+
+<!-- codex-prompt 5d9581737b5adbe8a31a2fb9071b7bed6bfe9807be1a052f4f684c9aaa98cf73 -->
+
+> when the character is on the ground or a rope has been released, up/down should aim the reticle and left and right should turn the character. If the character is on the ground, left and right should move him left or right as he is walking
+
+## Prompt 14
+
+<!-- codex-prompt fcf644b5a1c6b101fc2629f81641c1a3e2896c49f8a5d74883577c6fe145f402 -->
+
+> ok, when swinging, pressing left and right needs to feel like pumping on a swing. lean back to go forward and lean forward to go back. The character shoould animate like that. and from a stop someone should be able to pump into a swing over time.
+
+## Prompt 15
+
+<!-- codex-prompt d631c6e384347948d351df27d2a421df7586199a592378979f003e69fb21411f -->
+
+> if the character has a rope attached, pressing up and down should still reel the rope in or out, regardlesss of if the haracter is on the ground or not. that's not a walking situation
+
+## Prompt 16
+
+<!-- codex-prompt 04a80ee8c6e8de603136df3cc0f99cb879c34e8788572279cc68a4c972cc5852 -->
+
+> the pumping for swinging uses the wrong keys. left should still lean forward and increase momentum to the left while rigth should lean back and increase momentum to the right
+
+## Prompt 17
+
+<!-- codex-prompt a6fb154af90eb7fca63d9206385794feeaf8950812e105a57246ae1e2fb34876 -->
+
+> pumping needs more power if it's done successfully, repeatedly up to a limit, right now the limit is too low, you need to be able to get a good swing going
+
+## Prompt 18
+
+<!-- codex-prompt 5e32ec544388d4aa05625d1715dd30b2455810e7d8c98e85dd40d71f7f7c6320 -->
+
+> the death height is way too soon. the character needs to fall out of view before death occurs
+
+## Prompt 19
+
+<!-- codex-prompt a1702dd7508b3c9fbe5367f45df0be10c2ebd7798c1eaf616aad750f2435f215 -->
+
+> Let's rework the art for the character. What is a typical kind of person that would have a grappling hook and be working in cave?
+
+## Prompt 20
+
+<!-- codex-prompt 481cfda7bc05549aa54a8a643c74d66faea8444c21f0d408b7e1e8ca7cd958ae -->
+
+> nice, do it. also can you animate the head light? make the cave darker except for where the beam of the headlamp illuminates things
+
+## Prompt 21
+
+<!-- codex-prompt 500bff2c596743d8ca1996d312bd0061c734c08275325f19b1e706c5e66e612e -->
+
+> make the mushrooms glow in the dark
+
+## Prompt 22
+
+<!-- codex-prompt d7585e79e58de4397931a681bfda1bf7d2487dccc1f4a8b557f8993297e79018 -->
+
+> ok, this is cool, I want to change some behavior, when the user is in the air, shift should still be needed to change the aim. if the user is pressing up or down to reel in or out when they press the space bar it shouldn't adjust their aim unless they are also pressing shift... actually, I want to change the rules instead of shift, holding down space is how aiming should work. A tap of space shouldn't trigger aiming
+
+## Prompt 23
+
+<!-- codex-prompt 961414a8210cbc127d5426ac40b0923afdddddfe1bc31912171a540e406f5ff0 -->
+
+> the logic isn't detecting taps vs holds well... half the time it doesn't read a tap as a tap at all
+
+## Prompt 24
+
+<!-- codex-prompt 87b10a261934641166493b2b6a3913a778d47f4a63d0497c008840607be816ac -->
+
+> the rope seems to drop randomly sometimes. It's easy to clip through terrain weirdly
+
+## Prompt 25
+
+<!-- codex-prompt 710da1d770df496b8c5368f54ccfb2bf236d8cb7414674dd2ceec5b510906e9c -->
+
+> oh... a bat cut the line?
+
+## Prompt 26
+
+<!-- codex-prompt 0f355df9d03b0c2646205da9fb950cb9b8331da1ce53b13df7ecc2050e6ac9f2 -->
+
+> The bat needs to be visible or we need some sound when bats are present. That's what missing in general, sound. add sounds for every interaction please, and make sure there is ambient dripping sounds
+
+## Prompt 27
+
+<!-- codex-prompt 49d30d319f38052848e788e029a7d61f4de2337cd555a16b86a250f48e83bef5 -->
+
+> the character needs to be able to walk up steep edges, not vertical, but if they are less than 80 degrees, they should be able to climb up
+
+## Prompt 28
+
+<!-- codex-prompt deb0e8a8b29c7feb37e7ddd8d30d64b6a56d1c6d982aebac737079b381ea0d0d -->
+
+> the reel in and out needs to be a bit faster
+
+## Prompt 29
+
+<!-- codex-prompt 43a52f549bb73c51ea708cb3e66c86e5ba3f1c3434653dda1888b62b1a284b26 -->
+
+> even on the ground, aiming should only happen while spacebar is pressed down
+
+## Prompt 30
+
+<!-- codex-prompt 26f536a5d183ff19947c23d5eac2f4ed70e377aef5c3fd27605bbdd0a00683ee -->
+
+> speed up the reel rate a little more. If i press up and right or left, i'd expect both forces to apply. It seems like up plus left or right is a slow reel still, maybe I'm just imagining it. Also, the bats need to be arranged in a way that makes it possible for the character to pass them still. pressing shift should make the character jump.
+
+## Prompt 31
+
+<!-- codex-prompt dfe921678070af2ab7bac3a7bff30f8c359c3f01e0a510f814250344f1e89951 -->
+
+> increase the volume of all the sounds a bit more. When going by a waterfall there should be the sound of a distant waterfall that increases in volume and decreses with distance. There should be occasional sounds of rocks falling. Put random areas of phosphoresense in the water. There should be an occasional shaft of light that stabs in from the surface.
+
+## Prompt 32
+
+<!-- codex-prompt 9db5a85443e64360c765e6e99da4409fde44d72b992beb4282ded3b411c56748 -->
+
+> when the character dies, there should be the sound of cry of terror and then a splash, then the game over screen.
+
+## Prompt 33
+
+<!-- codex-prompt 8eaaedb1fdb5e1cd2e7a95d5fbd08956070a9423e7697c25fca5bdb29bb2afa4 -->
+
+> make the mushrooms have random sizes and colors. tall, short, fat, skinny. shelf and stalk mushrooms
+
+## Prompt 34
+
+<!-- codex-prompt e7947200db5d7a1987833272ad1008dff8cc85c31e6c02f15c195d8c259578bd -->
+
+> also have areas of bat guano that are slippery that the character will slip on if they walk on it and will continue to slip until they hit a wall or go over an edge into the water.
+
+## Prompt 35
+
+<!-- codex-prompt 02a33066bf7a4848063a31526d841789f21ad9f788d14c269eaefae62833797c -->
+
+> too much randomness with the mushrooms. Shelf mushrooms should only be placed on 80 degree or greater walls. Pick green and orange as the colors. Stalk mushrooms should have some variations in width and height as should the shelf mushrooms.
+
+## Prompt 36
+
+<!-- codex-prompt 7074ecdceb8c11442f3368e38ae6200ae1ddcd916f9a22a9ac94fcb5cfcd3968 -->
+
+> The shafts of light don't look right, I want some in the background, and some to actuall break through the roof and leave gaps.
+
+## Prompt 37
+
+<!-- codex-prompt 62adc0e4099fbbd6cb2b23764391f53e8caf7eb143997780cda4971ec1d1d740 -->
+
+> increase the overall volume of everything by 15%
+
+## Prompt 38
+
+<!-- codex-prompt f7b014dcd4b524c19a47cab5613984c36eeb36fa86160ba3a4a29c9225edd3d6 -->
+
+> mushrooms should congregate in groups of the same general color, though size may differ. have patches with a few random scattered. Add light blue ones too. Bigger mushrooms should be spotted or ribbed, specially shelf mushrooms. They can be big enough for the character to stand on when they are shelf mushrooms
+
+## Prompt 39
+
+<!-- codex-prompt 7213ff4e6d5a5fcc48d7c688288ec48febf31227554cbf156505ecb9fb29e1a3 -->
+
+> the bat guano areas need to be recognizable. make them noticeably white and slimy looking
+
+## Prompt 40
+
+<!-- codex-prompt d6de3c800c559f7a010b77505cc53a32c6a2f513d1b3dd4e8edb4591c7988be6 -->
+
+> the shelf mushrooms don't look like shelf mushroms... they shouldn't stick out that far, and they should wrap around in front of the rock for a more 3d effect instead. Like shelf mushrooms on a tree trunk, viewed from the side. Not all mushrooms should glow in the dark either
+
+## Prompt 41
+
+<!-- codex-prompt 713009d7f45c053eee7c747537e99b6bb0b64f2685b7cf9addedeb80dbf49e02 -->
+
+> I lied, make them all phospherescent, but vary the brightness a bit
+
+## Prompt 42
+
+<!-- codex-prompt db9bb174b8beb5b509d326d320e363f42eec44e860c903f036a2a8161a2ebbb2 -->
+
+> I was wrong about the volume of the waterfall noise. It's much too loud in close proximity. Is it possible to vary the waterfalls? make some wider, and some just a lot of drips and have the sound appropriate for each one?
+
+## Prompt 43
+
+<!-- codex-prompt a775e62bd717cb7b00aa0a5865550e7a532ec7e12610afe5947677bffac92a19 -->
+
+> is there a way to publish the output html file from github directly if I push it there so that anyone can load it directly in their browser?
+
+## Prompt 44
+
+<!-- codex-prompt fd6112831a604cdce6b05fcb5012c95774790edefd97b76bb6e452bb6dba519c -->
+
+> make sure that waterfalls don't appear to start randomly at a certain height. they can be hidden at the top by the paralax background, but should just start from nothing
+
+## Prompt 45
+
+<!-- codex-prompt b674c7232bb913e6e74206ef56e51013493f1298e04732c6b47b4974d7a78718 -->
+
+> the start a new game button should aways be focused, so that space or enter starts the game again
+
+## Prompt 46
+
+<!-- codex-prompt 51c7b54a7944beef3ea5dba02c37059a0f07cbbc6fa167526e43ff1aee71bb16 -->
+
+> make the bats a little bigger and more menacing. Also make them sound scarier too
+
+## Prompt 47
+
+<!-- codex-prompt 9cd1f1b7fc568337d4787320d756deb364e740625158a3674888a743d0a8f184 -->
+
+> if the user presses left or right immediately after pressing shift to jump, they should still be able to control the direction of the jump.
+
+## Prompt 48
+
+<!-- codex-prompt 77a992a63d2930c596046a4278440fe0b81c33d582a0caaf862392eb433985bf -->
+
+> ok, Add random red mushrooms that when touched by the character, cause him to hallucinate. There should be a hallucination bar that decreases over time, and everything should look weird viually, with colors pulsing, and mushrooms growing and shrinking and bats getting bigger and scarier, but everything except the character and his grappling hook behavior should move at half speed.
+
+## Prompt 49
+
+<!-- codex-prompt d3e64a84c09ced5567d22857ff94de76b8cdc89d7899861a66e65f7b14ac2e5f -->
+
+> it's ok to add more bats in harder locations when there is a red mushroom around to help the user navigate through them
+
+## Prompt 50
+
+<!-- codex-prompt 89e19643ed269f6988b7cb432aa2e429ed4088f8227095d62e8dca68afe876ca -->
+
+> red mushrooms should be rare and not in npatches. The hallucination doesn't look any different at all. I want all the paralax backgrounds to become psychedelic and the foreground should too. Have the hallucination last 20s instead of 10
+
+## Prompt 51
+
+<!-- codex-prompt 88ca0cdfc4d014fb226766cdcbbc1acff312d125ebfaa1bf97141dc3fbbecaed -->
+
+> ok, a bit too psychedelic there as far as the color choices... it should still look like a cavern. Can you do anything to reshape all the landscapes into something that looks a bit more extreme too? I liked the idea of psycedelic, but tone it down just a bit
+
+## Prompt 52
+
+<!-- codex-prompt 5b3d139c31427c82bd007de16530a47f99047adb1cecccc2231bca66225d5c56 -->
+
+> Let's have some weird hallucinations in the background, alice in wonderland chesire cat style stuff. Not exactly that, but use your imagination
+
+## Prompt 53
+
+<!-- codex-prompt 6d23ad5d5b7e3e91e73a284e09f47a109d0aa944237b669fb18becf1d311a34a -->
+
+> yeah, jellyfish like apparitions would be cool especially if they are in the background. Make the scary bats stand out more.. They should look like vampire bats
+
+## Prompt 54
+
+<!-- codex-prompt 11e5b1d9a76bfbb8beeb4131e53d2e5546c6fb8da90d7847d3d853bfce6bedf1 -->
+
+> make them less recognizable as jelly fish, and more amorphous. The normal bats should go back to looking like what they looked like when they were smaller. The psychedelic version has weird sort of christmas light effects that are a little much. I don't think we need those. Can you try introducing flashes of color while hallucinating?
+
+## Prompt 55
+
+<!-- codex-prompt 9c899645fc63062a8e6f65b65b573ec7b5bc26fee2b45b7787c2cfda2e6217ad -->
+
+> bats should always be in front of mushrooms, not behind them, btw
+
+## Prompt 56
+
+<!-- codex-prompt f742047d5b78e746b7ff6e678c4500c1f56e6abd7c31d0eb41b8488a501e65c9 -->
+
+> guano shouldn't keep the user sliding if there is no more guano, it should just slide the user to the end of the guano
+
+## Prompt 57
+
+<!-- codex-prompt 2c143b6c895758c4b3bd33a3bc4c63d2b1c827ac9a72d36e537f83d1314bb37c -->
+
+> Ok, I now what the text for the game and subtitle and modal popup to match the theme of the game. Everything is just normal and boring. Propose some different options
+
+## Prompt 58
+
+<!-- codex-prompt 7dd281f072cdc14a35d8528fa9e35134b02b3863641d849c7dac62e6b1126271 -->
+
+> I meant for the design of the actual fonts and splash screen. I want something that looks handdrawn and thematic with the caves and grappeling hook. Maybe a lantern with a headlight. I don't know. give me some options here
+
+## Prompt 59
+
+<!-- codex-prompt 0a1333d3218e24bdc8d76ec48e9757714cf049f9d07b287eded4f625a68bc910 -->
+
+> ok, let's try that
+
+## Prompt 60
+
+<!-- codex-prompt 657072d5213e60021463169985c051e48d205f96e49aebec35b9999346b68524 -->
+
+> the spash screen needs to use the same kind of pixel art as the game itself. the transition is jarring. The art can be bigger in the spash screen, but it needs to be equivalent, maybe with more detail but still noticeably pixelated. I don't like what Deadfall looks like there. It doesn't look rocky or cavernous or anything. Try spicing it up with some mushrooms growing on the word or something.
+
+## Prompt 61
+
+<!-- codex-prompt 64e7296bb55288afe85d9ba8ef86f9884c07bb2c7e0b3b61301163d62c7dfe11 -->
+
+> it should look like something carved out of the granite
+
+## Prompt 62
+
+<!-- codex-prompt 92252dd8d43943176fb2740da47fb43ad4c4baa5d86a936cc500f59186138cef -->
+
+> looking better, but the character looks terrible... make him more recognizable. Increase the size of the deadfall logo, don't put all the mushrooms on top of the top of the letters. they can grow from other spots or be shelf mushrooms. Use more pixelated fonts for all the text on the splash screen
+
+## Prompt 63
+
+<!-- codex-prompt f1b7b7042939a476a0c4d08244e1d2318afb96751cb7a0e359a8f4321a53c24c -->
+
+> show the main character with the grappling hook ready to fire, not with the rope extended already
+
+## Prompt 64
+
+<!-- codex-prompt 1aa11cd46708811d2ab9ee535f84d312286599fcf366a70ec315660b29a751f7 -->
+
+> also, play sound on the splash screen
+
+## Prompt 65
+
+<!-- codex-prompt 9db75561b792292fb4a561d12784f5c654326984ed6397845b0a85b8f12c9b85 -->
+
+> I want the carved rocks to look much more natural and jagged as well... DEADFALL looks too pristine. It's not raw
+
+## Prompt 66
+
+<!-- codex-prompt 1e9b11a5dac3b86ef618c9564cd87623c5711aa9d7db84bc7ddce2d5a51b8a4a -->
+
+> again, make deadfall itself much larger. The surveryor looks terrible honestly... His head is a mush. The grappling hook should look open and more intimidating. The other text in the spash screen is supposed to also be pixelated!
+
+## Prompt 67
+
+<!-- codex-prompt 947878306bf46507a457b2d30d406e91fe14205c9b0d3558759cd2f223bc7b21 -->
+
+> ok, the grappling hook claw is rediculous, and the guy still looks fucking weird... Remove the mushrooms on the deadfall text, make it look less checkerboardish. Fix the character... Shrink the found size in the top and bottom bar to make more info fit there. Remove Cave Survey to the right of DEADFALL
+
+## Prompt 68
+
+<!-- codex-prompt 085c6a358d9fa33c4dacce5ce706ea1cfd67f897636d6ea2386216944283d5d7 -->
+
+> Let's udate the tagline in the spash screen. Suggest other ones again?
+
+## Prompt 69
+
+<!-- codex-prompt b3336516839dc022439d7a104f40da5d90e8b127b2473b75466229ba244a19a2 -->
+
+> I like the second one. But the alignment of the spash screen items seems off. They are just kind of randomly arranged. pick a better layout please that is visually pleasing and balanced
+
+## Prompt 70
+
+<!-- codex-prompt 4d4add810991d52dbc0f653288d146c8720f8ab49aaf27a9f56ee8a622a96ea0 -->
+
+> ok, the extra instruction text isn't great. suggest other things. Can we come up with other options? also can the box that shows the seed and start be shifted to the right to position it around the same right marging that the character on the left has?
+
+## Prompt 71
+
+<!-- codex-prompt 991b7faa5f96c7726d1bc8b8829177b997fbadc33b65a0ecbc74969d0466e709 -->
+
+> no extra lines
+
+## Prompt 72
+
+<!-- codex-prompt bc55857bcfc094ad09316747b0be5af9585fbbc419300a9028a54a790f39cfc7 -->
+
+> the non splash screen actual game should also use pixel fonts like the splash screen does
+
+## Prompt 73
+
+<!-- codex-prompt aaffbbd65bb7f9a9fe02ebb1247529a3675b493930f3c9b9902a5d3eddd1e58e -->
+
+> the resume button should be centered
+
+## Prompt 74
+
+<!-- codex-prompt 6d3c6b02b2b77339bd4884a9ccca643258f830cf98f09db8f9375272e7438b86 -->
+
+> ok, this all seems wonderful. I have a github repo, I want to push this to: git@github.com:[REDACTED_OWNER]/deadfall.git. And I want to host the index.html in a github page so I can play the game from there. How do I do that?
+
+## Prompt 75
+
+<!-- codex-prompt b702de4117a0c09206b3087314bc5b1e43a6f89ad04ee16acba67b2196a6e341 -->
+
+> cant you run that?
+
+## Prompt 76
+
+<!-- codex-prompt ec48f9a919bfcc7011769bea96379ba343997983ec28b7a9ad86450e9fd51c07 -->
+
+> ok, my ssh key should work now, but main has remote changes that I don't have locally
+
+## Prompt 77
+
+<!-- codex-prompt 39b79fc38f74326de770b3de7c3133dd55d1095c15de5ad2ef90535746bfac03 -->
+
+> ok, I pushed, now what?
+
+## Prompt 78
+
+<!-- codex-prompt 8137db0f3cda6467a0ea5c09d0704c9a56334ae00caaf5baa0b56865b8906a70 -->
+
+> ok, this works great. can we make it work on a mobile device? how can i make it full screen and oriented in landscape and use touch input. I'm thinking tap to shoot the hook, drag to aim. not sure about how to handle the up/down/left/right. What do you suggest?
+
+## Prompt 79
+
+<!-- codex-prompt 9b3028d113d83044253a08afcda44af73eb8a8c5d4484497685c9d2752cd05a5 -->
+
+> Ok, let's do all that, but it should only offer the mobile controls on a mobile device
+
+## Prompt 80
+
+<!-- codex-prompt 015449ad7637d2edab323e2859853bbe2a4c73793056298b7aecec5a7d360886 -->
+
+> also, the physics aren't tuned well for climbing. When you're climbing up or down steep cliffs, the rate of speed needs to be slower than when you're moving across flat ground. It seems like you're using the horizontal distance only, the distance in both dimensions needs to be considered
+
+## Prompt 81
+
+<!-- codex-prompt 83f7a3c4faa814b3c61e9bf7048423aa757265d41d8737ea1cddf9ab8a4c5310 -->
+
+> will the deploy action run automatically on github?
+
+## Prompt 82
+
+<!-- codex-prompt 7386d9f132bfaed9a07016ce9c033979b57a287214908f2a67a36d2e56986957 -->
+
+> on github i don't see it auto deploying, what's missing?
+
+## Prompt 83
+
+<!-- codex-prompt a663c0b1ed3f0e445d0326de97c7536a62b870000184f925f8427e3ffe682ec6 -->
+
+> is it possible to commit the session history with the game, so i can see the full set of prompts that are responsible for all the work?
+
+## Prompt 84
+
+<!-- codex-prompt 0f7b8fc461e40b5952c5ff43e2f2bf54a53d920eb65248aea21b33f4e2186811 -->
+
+> are there any secrets in the prompts?
+
+## Prompt 85
+
+<!-- codex-prompt e1a60c66bb56bce88b9538ec47a73132d4494944bb5846e1c9a84de9ed6fc2d5 -->
+
+> ok, can you set up something to ensure that all my prompts get written into the file as I make them and get committed as we go?
+
+## Prompt 86
+
+<!-- codex-prompt 189182272f35144723b76e920014c1b03be1b10f54adbafdf5982a61d63950f0 -->
+
+> on mobile, everything is too dark, the numpad needs to be larger, make the buttons align to the edge of the screen. The top bar takes up too much space. Just add a `...` menu in the top right with the options there and have the distance floating above the playable area. Make theh controls larger but make them standout less against the game background
+
+## Prompt 87
+
+<!-- codex-prompt a3a106faa42baa50263e62bf501befb5807d59442b71d7438b85aa3e7cc9ca10 -->
+
+> the game should also extend out to the edge of the viewable areas if possible
+
+## Prompt 88
+
+<!-- codex-prompt 66ce72b5913b5bb0e68a1232d02ce45a43d01665d55f65e8fa49aedb876345b2 -->
+
+> sorry, isn't there a cli thing I can call to approve the hooks?
+
+## Prompt 89
+
+<!-- codex-prompt 2fc203cc6db6215a66fc7e23bf277099673d390477290f9a6f266c01798ecf15 -->
+
+> I don't see any hooks when I run /hooks
+
+## Prompt 90
+
+<!-- codex-prompt ed45ec06b6827ff1e41d662a09561d0ed517a087ffd0a0d895cb29e24f34804a -->
+
+> ok, the project and hooks should be trusted now.
+
+## Prompt 91
+
+<!-- codex-prompt 281c2a7fbba3bd55ea07bba9dae81d6867c3ae88bebac9314b9c35a7d30d9f19 -->
+
+> ok, but if I want to continue this session in that project, how do I do that?
+
+## Prompt 92
+
+<!-- codex-prompt 46becd4cfe1964dd7d49122cce37a539a40b3c0b3badc52179c1ef52cd08a3ca -->
+
+> # AGENTS.md instructions for ~/dev/grappel/deadfall
+>
+> <INSTRUCTIONS>
+> # Deadfall prompt history
+>
+> The user wants their Deadfall prompts recorded in `PROMPT_HISTORY.md` and committed as work proceeds. The repo-local Codex hooks handle this when trusted. If the hooks are unavailable, run `python3 tools/record-prompt.py --sync-current` from this repo before finishing a Deadfall turn. The sync command reads the current local Codex thread, skips duplicates, redacts recognizable credentials, and commits only the prompt file.
+>
+> To activate the hooks, open the `deadfall` repository itself as a trusted Codex project. In the CLI, start a session with `codex -C /path/to/deadfall`. Then review and trust the two hooks from `.codex/hooks.json` using **Review hooks** in the desktop app or `/hooks` in the CLI. Prompt recording creates local Git commits. GitHub Pages publishes the contents of `dist/`.
+>
+> </INSTRUCTIONS>
+
+## Prompt 93
+
+<!-- codex-prompt e54c657da8af0ca8734a250134b260503c7dc2a1a51aacd51ee0f04f792787f2 -->
+
+> cool, we're good
