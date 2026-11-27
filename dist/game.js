@@ -202,14 +202,13 @@ function applyPump(direction, atReversal=false) {
   leanDirection=-direction;
   leanUntil=time+T.pumpPoseTime;
 }
-function requestPump(leanInput) {
-  const direction=-leanInput;
+function requestPump(direction) {
   const speed=Math.abs(player.vx);
   const approachingTurn=rope.taut && direction===-swingDirection &&
     speed<=T.pumpBufferSpeed && (player.x-rope.x)*swingDirection>0;
   if (approachingTurn && (speed>=T.swingReversalSpeed || pumps.has(direction))) {
     bufferedPump={direction, expires:time+T.pumpBufferTime};
-    leanDirection=leanInput;
+    leanDirection=-direction;
     leanUntil=time+T.pumpPoseTime;
   } else if (!pumps.has(direction)) {
     applyPump(direction);
@@ -441,7 +440,7 @@ function hero(t) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(facing,1);
-  const shear=grounded ? 0 : lean*facing*.54;
+  const shear=grounded ? 0 : lean*.54;
   const headShift=Math.round(8*shear);
   fill('#ba3648',headShift-8,-8,5,2);
   fill('#ff6759',headShift-11-sway,-7+sway,5,1);
