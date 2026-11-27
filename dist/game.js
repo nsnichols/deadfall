@@ -160,11 +160,26 @@ function flyHook(dt) {
   }
   shot.distance += distance;
 }
-function floorAt(x) {
+function rockFloorAt(x) {
   let floor=Infinity;
   for (const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
     const height=rock(x+offset,true);
     if(height<LAST_SOLID_LEDGE) floor=Math.min(floor,height-FEET_OFFSET);
+  }
+  return floor;
+}
+function floorAt(x,fromY=player.y) {
+  let floor=rockFloorAt(x);
+  const first=Math.floor((x-42)/CELL),last=Math.floor((x+42)/CELL);
+  for(let i=first;i<=last;i++) {
+    for(const {caps} of shelfMushrooms(i)) {
+      for(const cap of caps) {
+        if(cap.width<22 || Math.abs(x-cap.x)>cap.width/2-1) continue;
+        const platform=cap.y-cap.depth-FEET_OFFSET;
+        // Shelves support a landing from above and let the hero pass underneath.
+        if(fromY<=platform+.05) floor=Math.min(floor,platform);
+      }
+    }
   }
   return floor;
 }
@@ -184,17 +199,17 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
   for(let i=0;i<steps;i++) {
     const nextX=blockedX ? x : x+dx;
     const nextY=fromY+dy*(i+1);
-    const bottom=floorAt(nextX), top=ceilingAt(nextX);
+    const bottom=floorAt(nextX,y), top=ceilingAt(nextX);
     const travel=Math.abs(nextX-x);
     const rise=y-bottom;
-    const following=followFloor && dy>=0 && Math.abs(y-floorAt(x))<.5;
+    const following=followFloor && dy>=0 && Math.abs(y-floorAt(x,y))<.5;
     const canClimb=following && travel>0 && rise<travel*MAX_WALK_GRADE-1e-8;
     if(bottom<top || (nextY>bottom && rise>.05 && !canClimb) || (nextY<top && y<top-.05)) {
       blockedX=true;
     } else {
       x=nextX;
     }
-    const floor=x===nextX?bottom:floorAt(x);
+    const floor=x===nextX?bottom:floorAt(x,y);
     const ceiling=x===nextX?top:ceilingAt(x);
     if (following && floor-y<=travel+.05) {
       y=floor;
@@ -403,7 +418,7 @@ function step(dt) {
   }
   if (grounded && !rope && player.vy>=0 && !slideDirection) {
     const walk=heldAim ? 0 : horizontal;
-    const slick=slickAt(player.x);
+    const slick=Math.abs(player.y-rockFloorAt(player.x))<.5 ? slickAt(player.x) : null;
     if(walk) {
       face(walk);
       if(slick && slick!==slickContact) {
@@ -533,13 +548,13 @@ function backdrop(t) {
 }
 const mushroomColors = [
   {cap:'#478f54',gills:'#294735',glow:'170,255,147'},
-  {cap:'#bb7450',gills:'#5b3e38',glow:'255,193,111'}
+  {cap:'#bb7450',gills:'#5b3e38',glow:'255,193,111'},
+  {cap:'#689dc6',gills:'#314661',glow:'166,231,255'}
 ];
 const SHELF_MUSHROOM_GRADE = Math.tan(80*Math.PI/180);
 
-function growStalkMushroom(world,floor,t,r) {
-  const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
-  const width=5+Math.floor(r()*8);
+function growStalkMushroom(world,floor,t,r,color) {
+  const width=5+Math.floor(r()*12);
   const phase=r()*Math.PI*2;
   const x=world-camera;
   const glow=.52+.19*Math.sin(t*2.2+phase);
@@ -550,7 +565,7 @@ function growStalkMushroom(world,floor,t,r) {
   const stem={x,y,width:stemWidth,height,bend};
   return {kind:'stalk',color,glow,stem,caps:[{x:x+bend,y,width,depth:2+Math.floor(r()*3)}]};
 }
-function growShelfMushrooms(index,floor,t) {
+function growShelfMushrooms(index,floor) {
   const mushrooms=[];
   const r=random(index+0x49ccd);
   for(let j=0;j<floor.length-1;j++) {
@@ -575,22 +590,45 @@ function growShelfMushrooms(index,floor,t) {
     if(r()>.67) continue;
 
     const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
-    const glow=.53+.15*Math.sin(t*2.2+r()*Math.PI*2);
-    const width=8+Math.floor(r()*9);
+    const phase=r()*Math.PI*2;
+    const width=r()<.53 ? 24+Math.floor(r()*15) : 8+Math.floor(r()*10);
     const tiers=2+Math.floor(r()*2);
     const spacing=3+Math.floor(r()*3);
     const caps=[];
     for(let i=0;i<tiers;i++) {
       const breadth=width-2*i;
-      const x=wallX-camera+i*spacing*run+side*(breadth/2-2);
-      caps.push({x,y:wallY+i*spacing,width:breadth,depth:2+Math.floor(r()*3)});
+      const x=wallX+i*spacing*run+side*(breadth/2-2);
+      caps.push({x,y:wallY+i*spacing,width:breadth,depth:breadth>=22?5+Math.floor(r()*3):2+Math.floor(r()*3)});
     }
-    mushrooms.push({kind:'shelf',color,glow,caps});
+    mushrooms.push({kind:'shelf',color,phase,caps});
+  }
+  return mushrooms;
+}
+function shelfMushrooms(index) {
+  const geology=chunk(index);
+  return geology.mushroomShelves ??= growShelfMushrooms(index,geology.floor);
+}
+function stalkPatches(index,floor,t) {
+  const mushrooms=[];
+  const placement=random(index+0x6f4a), shapes=random(index+0x2f261);
+  for(let j=0;j<floor.length-1;j++) {
+    if(Math.max(floor[j],floor[j+1])>=LAST_SOLID_LEDGE ||
+       Math.abs(floor[j+1]-floor[j])/32>=SHELF_MUSHROOM_GRADE) continue;
+    const growth=placement();
+    if(growth>.67) continue;
+    const size=growth<.45?3+Math.floor(placement()*2):1;
+    const center=index*CELL+j*32+13+placement()*6;
+    const color=mushroomColors[Math.floor(placement()*mushroomColors.length)];
+    for(let i=0;i<size;i++) {
+      const world=center+(i-(size-1)/2)*7+(placement()-.5)*2;
+      mushrooms.push(growStalkMushroom(world,rock(world,true),t,shapes,color));
+    }
+    if(size>1) j++;
   }
   return mushrooms;
 }
 function paintMushroom(mushroom) {
-  const {color,glow,stem,caps}=mushroom;
+  const {kind,color,glow,stem,caps}=mushroom;
   if(stem) {
     for(let row=0;row<stem.height;row++) {
       const x=stem.x-Math.floor(stem.width/2)+Math.round(stem.bend*(1-row/stem.height));
@@ -604,12 +642,35 @@ function paintMushroom(mushroom) {
     fill(color.cap,left,y-depth+1,width,depth);
     fill(`rgba(${color.glow},${glow*.74})`,left+1,y-depth,width-2,1);
     fill(`rgba(${color.glow},${glow+.22})`,x-width*.23,y-depth,Math.max(1,Math.floor(width*.32)),1);
-    if(width>8) fill(`rgba(${color.glow},${glow*.6})`,x+width*.2,y-depth+1,1,1);
+    if(kind==='shelf' && width>=14) {
+      for(let rib=3;rib<width-2;rib+=4) {
+        fill(color.gills,left+rib,y-depth+2,1,Math.max(1,depth-2));
+        fill(`rgba(${color.glow},${glow*.55})`,left+rib+1,y-depth+2,1,Math.max(1,depth-3));
+      }
+    } else if(width>=10) {
+      for(let spot=2;spot<width-2;spot+=4) {
+        fill(`rgba(${color.glow},${glow*.82})`,left+spot,y-depth+1+spot%3,spot%2+1,1);
+      }
+    }
+  }
+}
+function paintGuano(start,end,t) {
+  for(let world=start;world<end;world+=2) {
+    const x=world-camera,y=rock(world,true);
+    const edge=Math.min(world-start,end-world);
+    const thickness=edge<3?2:3+Math.floor((1+Math.sin(world*.85))*1.5);
+    fill('#697c76',x,y-1,2,thickness+1);
+    fill('#d9dfcb',x,y-2,2,thickness);
+    fill('#f3f2df',x,y-2,2,1);
+    if(edge>=4 && (world-start)%6===0) {
+      fill('#a9c1b4',x,y,2,thickness-1);
+      if(Math.sin(t*3+world*.31)>.03) fill('#fffced',x,y-3,2,1);
+    }
   }
 }
 function terrain(t) {
   const mushrooms=[];
-  const start=Math.floor(camera/CELL), end=Math.floor((camera+W)/CELL);
+  const start=Math.floor((camera-42)/CELL), end=Math.floor((camera+W+42)/CELL);
   for(let x=0;x<W;x+=2) {
     const world=camera+x, ceiling=rock(world), floor=rock(world,true);
     if(Number.isFinite(ceiling)) {
@@ -628,16 +689,15 @@ function terrain(t) {
   }
   for(let i=start;i<=end;i++) {
     const {decor,slicks,floor:floorProfile}=chunk(i);
-    mushrooms.push(...growShelfMushrooms(i,floorProfile,t));
-    for(const {start,end} of slicks) {
-      for(let world=start;world<end;world+=2) {
-        const x=world-camera,y=rock(world,true);
-        fill('#514b33',x,y-1,2,3);
-        fill('#8d8051',x,y-1,2,1);
-        if((world-start)%6===0) fill('#c5b981',x,y-2,2,1);
-      }
+    for(const mushroom of shelfMushrooms(i)) {
+      mushrooms.push({
+        ...mushroom,
+        glow:.53+.15*Math.sin(t*2.2+mushroom.phase),
+        caps:mushroom.caps.map(cap=>({...cap,x:cap.x-camera}))
+      });
     }
-    const fungusRandom=random(i+0x6f4a);
+    mushrooms.push(...stalkPatches(i,floorProfile,t));
+    for(const {start,end} of slicks) paintGuano(start,end,t);
     for(const [offset,a,b] of decor) {
       const world=i*CELL+offset,x=world-camera;
       const roof=rock(world), floor=rock(world,true);
@@ -654,11 +714,6 @@ function terrain(t) {
           const y=roof+((t*(32+40*b)+offset)%255);
           if(floor>=LAST_SOLID_LEDGE || y<floor-3) fill('#71b4ba',x,y,1,4);
         }
-      }
-      const segment=Math.floor(offset/32);
-      const slope=Math.abs(floorProfile[segment+1]-floorProfile[segment])/32;
-      if(floor<LAST_SOLID_LEDGE && slope<SHELF_MUSHROOM_GRADE && a>.68) {
-        mushrooms.push(growStalkMushroom(world,floor,t,fungusRandom));
       }
     }
   }
