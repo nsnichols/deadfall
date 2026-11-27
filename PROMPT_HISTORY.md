@@ -787,3 +787,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 7857d8ff7141cb377b11438bebb8623b30d28c41b7d8a618a37ee45e759727dd -->
 
 > after you're done with that push
+
+## Prompt 128
+
+<!-- codex-prompt 8621b73a21556f4aceec5679a9c7ad688d3783f3c9d04f02fd940d3a4fd36398 -->
+
+> the tremors still don't sound like an earthquake. it should be a deep rumble. maybe the entire screen can shake a bit. deep rumble
