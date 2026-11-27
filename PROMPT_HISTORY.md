@@ -637,3 +637,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 713593c8fa9d7fd0f2fc39ca4914d406699cb63439d93acccd6dbb7f9891f1d4 -->
 
 > why aren't you committing?
+
+## Prompt 103
+
+<!-- codex-prompt 58552631cfb3c5e5f31d49385a50a586c032bda67de7b949224889b51d2cf200 -->
+
+> how do i let you commit to git?
