@@ -817,3 +817,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 5cfe5b4e208918d2300490304b2023aa88fd200e56c9bdc0ec13f4f6e4778abb -->
 
 > there should be more echoing and the stalagtites that land on the ground should crash and crumble, not thump
+
+## Prompt 133
+
+<!-- codex-prompt 5b171e3c4eed45a3b0af0ee3713804ec07b18a014e5128597e0bf383de7a9737 -->
+
+> push
