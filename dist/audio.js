@@ -84,6 +84,7 @@ const caveAudio = (() => {
       case 'readyPump': grit(540,870,.10,.12);break;
       case 'aim': pitch('triangle',380,470,.043,.065);break;
       case 'turn': grit(780,410,.076,.11);break;
+      case 'slip': grit(1770,280,.35,.21);pitch('triangle',172,102,.18,.08);break;
       case 'walk': grit(890,320,.12,.19);pitch('sine',104,48,.09,.11);break;
       case 'jump': grit(710,380,.10,.14);pitch('triangle',100,210,.12,.105);break;
       case 'land': grit(1150,310,.18,.29);pitch('sine',125,43,.15,.20);break;

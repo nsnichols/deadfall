@@ -21,7 +21,7 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
-let soundClock;
+let soundClock, slideDirection, slickContact;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let records = [];
 try {
@@ -63,7 +63,16 @@ function chunk(i) {
     }
   }
   const decor = Array.from({length:22}, () => [r()*CELL, r(), r()]);
-  const data = {roof,floor,decor,bats};
+  const slicks=[];
+  if (i*CELL>=T.guanoStart && shelf) {
+    const guano=random(i+0x9db1);
+    for(let j=1;j<7;j++) {
+      if(Math.max(floor[j],floor[j+1])>=LAST_SOLID_LEDGE || guano()>.24) continue;
+      const start=i*CELL+j*32+3+Math.floor(guano()*6);
+      slicks.push({start,end:start+14+Math.floor(guano()*10)});
+    }
+  }
+  const data = {roof,floor,decor,bats,slicks};
   chunks.set(i,data);
   return data;
 }
@@ -84,6 +93,8 @@ function reset(value) {
   rope = null;
   shot = null;
   resetPumpTiming();
+  slideDirection=0;
+  slickContact=null;
   soundClock={drip:.75,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
@@ -147,6 +158,9 @@ function floorAt(x) {
 function ceilingAt(x) {
   return Math.max(rock(x-BODY_RADIUS),rock(x),rock(x+BODY_RADIUS))+8;
 }
+function slickAt(x) {
+  return chunk(Math.floor(x/CELL)).slicks.find(({start,end})=>x>=start && x<end) || null;
+}
 function onGround() {
   return Math.abs(player.y-floorAt(player.x))<.5;
 }
@@ -180,6 +194,7 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
   player.x=x;player.y=y;
   if(blockedX) player.vx=0;
   if(blockedY && player.vy*(toY-fromY)>0) player.vy=0;
+  return blockedX;
 }
 
 function holdingAim() {
@@ -311,7 +326,7 @@ function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
   if (landed && !grounded && fallSpeed>35) {
     caveAudio.play('land',0,clamp(fallSpeed/180,.44,1));
   }
-  if (landed && grounded && !rope) {
+  if (landed && grounded && !rope && !slideDirection) {
     soundClock.stride+=Math.abs(player.x-oldX);
     if (soundClock.stride>=21) {
       caveAudio.play('walk',facing*.14);
@@ -373,10 +388,20 @@ function step(dt) {
     aimPitch=pitch;
     if(turn) face(turn);
   }
-  if (grounded && !rope && player.vy>=0) {
-    player.vx=heldAim ? 0 : horizontal*T.walkSpeed;
-    if (!heldAim && horizontal) face(horizontal);
+  if (grounded && !rope && player.vy>=0 && !slideDirection) {
+    const walk=heldAim ? 0 : horizontal;
+    const slick=slickAt(player.x);
+    if(walk) {
+      face(walk);
+      if(slick && slick!==slickContact) {
+        slideDirection=walk;
+        caveAudio.play('slip',walk*.25);
+      }
+      slickContact=slick;
+    } else if(!slick) slickContact=null;
+    player.vx=walk*T.walkSpeed;
   }
+  if (slideDirection && grounded) player.vx=slideDirection*T.slideSpeed;
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
   player.vx *= drag;
@@ -384,7 +409,7 @@ function step(dt) {
   player.vy+=T.gravity*dt;
   const fallSpeed=player.vy;
   const previousLength=rope?.length;
-  sweepPlayer(oldX,oldY,oldX+player.vx*dt,oldY+player.vy*dt,grounded);
+  const hitWall=sweepPlayer(oldX,oldY,oldX+player.vx*dt,oldY+player.vy*dt,grounded);
   flyHook(dt);
   if (rope) {
     const beforeX=player.x,beforeY=player.y;
@@ -395,7 +420,12 @@ function step(dt) {
       rope.length=Math.max(rope.length,Math.hypot(player.x-rope.x,player.y-rope.y));
     }
   }
-  if (rope && onGround()) player.vx*=Math.exp(-3*dt);
+  const stillGrounded=onGround();
+  if(slideDirection && (hitWall || !stillGrounded)) {
+    slideDirection=0;
+    slickContact=stillGrounded ? slickAt(player.x) : null;
+  }
+  if (rope && stillGrounded) player.vx*=Math.exp(-3*dt);
   if (bufferedPump && time>bufferedPump.expires) bufferedPump=null;
   if (rope?.taut && !grounded && swingDirection && time>=leanUntil &&
       Math.abs(player.x-rope.x)<2 && Math.hypot(player.vx,player.vy)<3) {
@@ -550,7 +580,15 @@ function terrain(t) {
     }
   }
   for(let i=start;i<=end;i++) {
-    const {decor}=chunk(i);
+    const {decor,slicks}=chunk(i);
+    for(const {start,end} of slicks) {
+      for(let world=start;world<end;world+=2) {
+        const x=world-camera,y=rock(world,true);
+        fill('#514b33',x,y-1,2,3);
+        fill('#8d8051',x,y-1,2,1);
+        if((world-start)%6===0) fill('#c5b981',x,y-2,2,1);
+      }
+    }
     const fungusRandom=random(i+0x6f4a);
     for(const [offset,a,b] of decor) {
       const world=i*CELL+offset,x=world-camera;
@@ -643,7 +681,7 @@ function hero(t, lamp) {
   const {shear}=lamp;
   if (grounded) {
     const bootY=FEET_OFFSET-standingBoot.length;
-    const step=Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
+    const step=slideDirection ? 2 : Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
     sprite(standingBoot,step,bootY);
     sprite(standingBoot,-5-step,bootY);
   } else {
@@ -699,7 +737,7 @@ function drawClawSparks(x,y,angle,age) {
 }
 function helmetLamp(t) {
   const grounded=onGround();
-  const shear=grounded ? 0 : lean*.54;
+  const shear=grounded ? -slideDirection*facing*.36 : lean*.54;
   const offset=4+Math.round(9*shear);
   const aiming=holdingAim();
   const bob=grounded && Math.abs(player.vx)>5 ? Math.sin(player.x*.25)*.08 : Math.sin(t*4)*.025;
@@ -982,7 +1020,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if (key==='Shift') {
-    if (!e.repeat && onGround() && player.vy>=0) {
+    if (!e.repeat && !slideDirection && onGround() && player.vy>=0) {
       player.vy=-T.jumpSpeed;
       caveAudio.play('jump');
     }
@@ -1020,7 +1058,7 @@ function frame(now) {
   if(mode==='dying' && now>=deathEndsAt) show('ended');
   updateWaterfallAudio(render(mode==='title'?now/1000:time));
   $('distance').textContent=`${score()} m`;
-  $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':'READY';
+  $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':slideDirection?'SLIPPING':'READY';
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

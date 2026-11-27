@@ -8,6 +8,8 @@ const TUNING = Object.freeze({
   aimSpeed: 2.5,
   aimHoldMs: 160,
   walkSpeed: 75,
+  slideSpeed: 152,
+  guanoStart: 512,
   jumpSpeed: 182,
   deathSplashMs: 680,
   deathScreenMs: 1250,
