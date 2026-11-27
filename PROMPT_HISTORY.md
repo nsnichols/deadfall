@@ -811,3 +811,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 7a4bc6a10e0425cf40d904c29c3992512987141598a10603e79509de4ceef206 -->
 
 > it sounds like an ocean wave not a deep grinding rumble
+
+## Prompt 132
+
+<!-- codex-prompt 5cfe5b4e208918d2300490304b2023aa88fd200e56c9bdc0ec13f4f6e4778abb -->
+
+> there should be more echoing and the stalagtites that land on the ground should crash and crumble, not thump
