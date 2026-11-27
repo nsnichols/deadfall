@@ -15,6 +15,7 @@ const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 95;
 const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
+let spacePressedAt = null;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
@@ -120,8 +121,11 @@ function onGround() {
   const floor=rock(player.x,true);
   return floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
 }
+function holdingAim() {
+  return spacePressedAt!==null && performance.now()-spacePressedAt>=T.aimHoldMs;
+}
 function aimingControls() {
-  return !rope || keys.has('Shift');
+  return holdingAim() || (!rope && onGround());
 }
 function constrainRope(dt, aiming) {
   if (!rope) return;
@@ -245,7 +249,7 @@ function step(dt) {
     if(horizontal) facing=horizontal;
   }
   if (grounded && !rope && player.vy>=0) {
-    player.vx=keys.has('Shift') ? 0 : horizontal*T.walkSpeed;
+    player.vx=holdingAim() ? 0 : horizontal*T.walkSpeed;
   }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
@@ -528,7 +532,7 @@ function helmetLamp(t) {
   const offset=4+Math.round(9*shear);
   const aiming=aimingControls();
   const bob=grounded && Math.abs(player.vx)>5 ? Math.sin(player.x*.25)*.08 : Math.sin(t*4)*.025;
-  const pitch=aiming ? aimPitch : -.14+lean*.19;
+  const pitch=aiming || !rope ? aimPitch : -.14+lean*.19;
   const localAngle=pitch+bob;
   return {
     x:Math.round(player.x-camera)+facing*(offset+1),
@@ -616,7 +620,7 @@ function render(t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
-  if(aimingControls()) {
+  if(!rope || aimingControls()) {
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
@@ -635,7 +639,7 @@ function finish() {
   show('ended');
 }
 function show(next) {
-  mode=next;keys.clear();
+  mode=next;keys.clear();spacePressedAt=null;
   $('panel').hidden=next==='run';
   $('launch').hidden=next==='scores' || next==='pause';
   $('board').hidden=next!=='scores';
@@ -677,18 +681,30 @@ window.addEventListener('keydown',e=>{
     else if(mode==='scores') show(previousMode);
     return;
   }
-  if(mode!=='run' || ![' ','Shift','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
+  if(mode!=='run' || ![' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
   e.preventDefault();
+  if(key===' ') {
+    if(!e.repeat && spacePressedAt===null) spacePressedAt=performance.now();
+    return;
+  }
   keys.add(key);
   if(e.repeat) return;
-  if(key===' ') fire();
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
-    if(e.shiftKey || aimingControls()) facing=direction;
-    else requestPump(direction);
+    if(aimingControls()) facing=direction;
+    else if(rope) requestPump(direction);
   }
 });
-window.addEventListener('keyup',e=>keys.delete(e.key));
+window.addEventListener('keyup',e=>{
+  if(e.key!==' ') {
+    keys.delete(e.key);
+    return;
+  }
+  if(spacePressedAt===null) return;
+  const tapped=!holdingAim();
+  spacePressedAt=null;
+  if(mode==='run' && tapped) fire();
+});
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 reset($('seed').value);
 let last=performance.now(), accumulator=0;

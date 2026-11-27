@@ -6,6 +6,7 @@ const TUNING = Object.freeze({
   minimumLine: 28,
   hookSpeed: 1050,
   aimSpeed: 2.5,
+  aimHoldMs: 160,
   walkSpeed: 75,
   pump: 43,
   maxPump: 70,
