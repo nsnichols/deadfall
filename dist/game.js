@@ -10,6 +10,7 @@ const lightCtx = lightMask.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
+const OPENING_INTERVAL = 7;
 const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
 const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 76, BAT_BOB = 34;
@@ -72,14 +73,26 @@ function chunk(i) {
       slicks.push({start,end:start+14+Math.floor(guano()*10)});
     }
   }
-  const data = {roof,floor,decor,bats,slicks};
+  const openingGroup=Math.floor(i/OPENING_INTERVAL);
+  const openingRandom=random(openingGroup+0x51c8);
+  const openingChunk=openingGroup*OPENING_INTERVAL+2+Math.floor(openingRandom()*4);
+  const opening=i===openingChunk ? {
+    center:60+Math.floor(openingRandom()*136),
+    halfWidth:18+Math.floor(openingRandom()*11),
+    slant:(openingRandom()-.5)*178,
+    depth:255+openingRandom()*102
+  } : null;
+  const data = {roof,floor,decor,bats,slicks,opening};
   chunks.set(i,data);
   return data;
 }
 function rock(x, floor = false) {
-  const i = Math.floor(x/CELL), p = (x-i*CELL)/32, j = Math.floor(p);
-  const heights = chunk(i)[floor?'floor':'roof'];
-  return mix(heights[j], heights[j+1], p-j);
+  const i=Math.floor(x/CELL), offset=x-i*CELL;
+  const p=offset/32, j=Math.floor(p);
+  const {roof,floor:ground,opening}=chunk(i);
+  if(!floor && opening && Math.abs(offset-opening.center)<opening.halfWidth) return -Infinity;
+  const heights=floor?ground:roof;
+  return mix(heights[j],heights[j+1],p-j);
 }
 function solid(x,y) {
   const floor = rock(x,true);
@@ -503,6 +516,9 @@ function backdrop(t) {
         fill('#4a7380',x+12+j*27,y,1,3);
       }
     }
+    if(layer===0) {
+      for(const shaft of distantShafts()) paintShaft(ctx,shaft,'166,213,220');
+    }
   }
   fill('#17343f',0,river,W,H-river);
   fill('#28515e',0,river,W,2);
@@ -596,9 +612,14 @@ function terrain(t) {
   const start=Math.floor(camera/CELL), end=Math.floor((camera+W)/CELL);
   for(let x=0;x<W;x+=2) {
     const world=camera+x, ceiling=rock(world), floor=rock(world,true);
-    fill('#10121d',x,0,2,ceiling);
-    fill('#514052',x,ceiling-4,2,4);
-    fill('#2f2638',x,ceiling-10,2,6);
+    if(Number.isFinite(ceiling)) {
+      fill('#10121d',x,0,2,ceiling);
+      fill('#514052',x,ceiling-4,2,4);
+      fill('#2f2638',x,ceiling-10,2,6);
+      if(!Number.isFinite(rock(world-2)) || !Number.isFinite(rock(world+2))) {
+        fill('#65535a',x,0,2,ceiling);
+      }
+    }
     if(floor<LAST_SOLID_LEDGE) {
       fill('#121521',x,floor,2,H-floor);
       fill('#534350',x,floor,2,3);
@@ -620,17 +641,19 @@ function terrain(t) {
     for(const [offset,a,b] of decor) {
       const world=i*CELL+offset,x=world-camera;
       const roof=rock(world), floor=rock(world,true);
-      const seam=roof*(.2+b*.56);
-      fill('#242536',x,seam,5+b*11,2);
-      fill(a>.5?'#383042':'#2d293a',x+3,seam+2,3+b*8,2);
-      fill('#191c2a',x+6,seam+4,3+b*7,2);
-      if(a>.88) {
-        const glint=Math.sin(t*3+b*28)>.67;
-        fill('#8d6347',x,roof-13,7,3);fill(glint?'#fff2ac':'#c28a4e',x+2,roof-14,2,2);
-      }
-      if(a<.21) {
-        const y=roof+((t*(32+40*b)+offset)%255);
-        if(floor>=LAST_SOLID_LEDGE || y<floor-3) fill('#71b4ba',x,y,1,4);
+      if(Number.isFinite(roof)) {
+        const seam=roof*(.2+b*.56);
+        fill('#242536',x,seam,5+b*11,2);
+        fill(a>.5?'#383042':'#2d293a',x+3,seam+2,3+b*8,2);
+        fill('#191c2a',x+6,seam+4,3+b*7,2);
+        if(a>.88) {
+          const glint=Math.sin(t*3+b*28)>.67;
+          fill('#8d6347',x,roof-13,7,3);fill(glint?'#fff2ac':'#c28a4e',x+2,roof-14,2,2);
+        }
+        if(a<.21) {
+          const y=roof+((t*(32+40*b)+offset)%255);
+          if(floor>=LAST_SOLID_LEDGE || y<floor-3) fill('#71b4ba',x,y,1,4);
+        }
       }
       const segment=Math.floor(offset/32);
       const slope=Math.abs(floorProfile[segment+1]-floorProfile[segment])/32;
@@ -801,27 +824,38 @@ function riverGlow(t) {
   }
   return patches;
 }
-function daylightShafts() {
-  const span=1640, shafts=[];
-  for(let i=Math.floor(camera/span)-1;i<=Math.ceil((camera+W)/span);i++) {
-    const r=random(i+0x51c8);
-    const world=i*span+span*(.27+r()*.45);
-    const x=world-camera;
+function distantShafts() {
+  const scroll=camera*.19, span=870, shafts=[];
+  for(let i=Math.floor(scroll/span)-1;i<=Math.ceil((scroll+W)/span);i++) {
+    const r=random(i+0x5e7b);
+    const x=i*span-scroll+span*(.28+r()*.44);
     if(x<-170 || x>W+170) continue;
-    shafts.push({x,top:rock(world)-11,depth:240+r()*116,slant:(r()-.5)*205,width:19+r()*16});
+    shafts.push({x,top:42+r()*33,depth:310+r()*99,slant:(r()-.5)*240,width:32+r()*26,mouth:9});
+  }
+  return shafts;
+}
+function roofShafts() {
+  const shafts=[];
+  const first=Math.floor((camera-160)/CELL),last=Math.floor((camera+W+160)/CELL);
+  for(let i=first;i<=last;i++) {
+    const {opening}=chunk(i);
+    if(!opening) continue;
+    const x=i*CELL+opening.center-camera;
+    const {halfWidth,slant,depth}=opening;
+    shafts.push({x,top:0,depth,slant,width:halfWidth+14,mouth:halfWidth-2});
   }
   return shafts;
 }
 function paintShaft(context,shaft,color) {
-  const {x,top,depth,slant,width}=shaft;
+  const {x,top,depth,slant,width,mouth}=shaft;
   const gradient=context.createLinearGradient(x,top,x+slant,depth);
   gradient.addColorStop(0,`rgba(${color},.77)`);
   gradient.addColorStop(.18,`rgba(${color},.55)`);
   gradient.addColorStop(1,`rgba(${color},0)`);
   context.fillStyle=gradient;
   context.beginPath();
-  context.moveTo(x-3,top);
-  context.lineTo(x+5,top);
+  context.moveTo(x-mouth,top);
+  context.lineTo(x+mouth,top);
   context.lineTo(x+slant+width,depth);
   context.lineTo(x+slant-width,depth);
   context.closePath();
@@ -874,6 +908,10 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
     ctx.globalAlpha=.29;
     paintShaft(ctx,shaft,'255,229,162');
     ctx.globalAlpha=1;
+    const sky=ctx.createLinearGradient(shaft.x,0,shaft.x,65);
+    sky.addColorStop(0,'rgba(255,238,192,.82)');
+    sky.addColorStop(1,'rgba(255,238,192,0)');
+    fill(sky,shaft.x-shaft.mouth,0,shaft.mouth*2,65);
     const {x,top,depth,slant,width}=shaft;
     for(let i=0;i<10;i++) {
       const slide=(t*(.065+i%3*.023)+i*.172)%1;
@@ -908,7 +946,7 @@ function render(t) {
     batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
   }
   foreground(t);
-  drawCaveLighting(lamp,mushrooms,riverGlow(t),daylightShafts(),t);
+  drawCaveLighting(lamp,mushrooms,riverGlow(t),roofShafts(),t);
   for(const [x,y,distance] of batEyes) {
     if(distance>300) continue;
     const glow=clamp(1-distance/360,.2,1);
