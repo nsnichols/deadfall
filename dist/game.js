@@ -1548,6 +1548,19 @@ function scoreRun(distance,elapsed) {
   const bonus=Math.floor(distance*T.maxSpeedBonus*clamp(average/T.fullBonusSpeed,0,1));
   return {distance,bonus,points:distance+bonus};
 }
+function scoreMultiplier({distance,points}) {
+  if(!distance) return '1.00';
+  const factor=points/distance;
+  for(let digits=2;digits<=6;digits++) {
+    const value=factor.toFixed(digits);
+    if(Math.round(distance*Number(value))===points) return value;
+  }
+  return factor.toFixed(7);
+}
+
+function formatRunScore(result) {
+  return `${result.points} pts (${result.distance}m × ${scoreMultiplier(result)})`;
+}
 function finish() {
   deathEndsAt=performance.now()+T.deathScreenMs;
   caveAudio.play('terror');
@@ -1580,8 +1593,8 @@ function show(next) {
   const message=$('message');
   const result=lastRun??{seed,...scoreRun(score(),time)};
   message.textContent={
-    ended:`${result.points} pts\n${result.distance} m + ${result.bonus} speed bonus\nCave ${result.seed}`,
-    pause:`Cave ${seed} · ${score()} m`,
+    ended:formatRunScore(result),
+    pause:`Cave ${seed} · ${score()}m`,
     scores:records.length?'Top scores on this browser.':'No completed runs yet.'
   }[next]||'';
   message.hidden=!message.textContent;
@@ -1595,7 +1608,7 @@ function show(next) {
   if(next==='scores') {
     $('board').replaceChildren(...records.map(({seed,distance,bonus,points})=>{
       const li=document.createElement('li');
-      li.textContent=`${points} pts · ${distance} m + ${bonus} bonus · ${seed}`;
+      li.textContent=`${points} pts · ${distance}m + ${bonus} bonus · ${seed}`;
       return li;
     }));
   }
@@ -1719,7 +1732,7 @@ function frame(now) {
   const remaining=Math.max(0,hallucinationUntil-time);
   $('trip').hidden=remaining===0 || !['run','pause'].includes(mode);
   $('trip-bar').value=remaining;
-  $('distance').textContent=`${score()} m`;
+  $('distance').textContent=`${score()}m`;
   $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':slideDirection?'SLIPPING':'READY';
   requestAnimationFrame(frame);
 }
