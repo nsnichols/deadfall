@@ -607,3 +607,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 3be6b515c9603f406b188b59cdce2a99e5e469098b636524c4e0129c72f4d572 -->
 
 > ok, I ran all those commands myself
+
+## Prompt 98
+
+<!-- codex-prompt 99183c28a2a87990efa74dd75d7673f3d955c0073258650f2b235c973d5f9841 -->
+
+> ok... the game is weirdly squashed when extending out the full width in mobile, so that's not great... let's go back to not messing up the aspect ratio please
