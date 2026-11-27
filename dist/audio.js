@@ -1,7 +1,7 @@
 'use strict';
 
 const caveAudio = (() => {
-  const level=.68;
+  const level=.782;
   let context, master, noise, waterfall;
 
   function noiseBuffer(seconds) {
