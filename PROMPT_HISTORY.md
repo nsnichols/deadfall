@@ -697,3 +697,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 25251c650a46f6636353e066161c6740bf30ef2c9449284c28b2cf6cd4eb34b7 -->
 
 > Ok, I want to add additional perils. There should be loose stalagtites that break loose when there is a tremor. There should be periodic tremors that cause all loose stalagtites to fall. Falling debris will cut the rope or stun the character and make him fall if they hit him directly. There should be a rumble when a tremor starts. These should be relatively rare.
+
+## Prompt 113
+
+<!-- codex-prompt 29fcf1156535897cb3b0c7a3d9e9072f79cfc51ad60eeee2f96f79471f75620f -->
+
+> I want to implement an option to share your score. It should render a cool little image with the game name and the distance x speed = final score formula
