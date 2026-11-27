@@ -456,7 +456,14 @@ function step(dt) {
   player.vy+=T.gravity*dt;
   const fallSpeed=player.vy;
   const previousLength=rope?.length;
-  const hitWall=sweepPlayer(oldX,oldY,oldX+player.vx*dt,oldY+player.vy*dt,grounded);
+  let nextX=oldX+player.vx*dt;
+  let reachedSlickEnd=false;
+  if(slideDirection) {
+    const edge=slideDirection>0 ? slickContact.end : slickContact.start-.001;
+    reachedSlickEnd=(nextX-edge)*slideDirection>=0;
+    if(reachedSlickEnd) nextX=edge;
+  }
+  const hitWall=sweepPlayer(oldX,oldY,nextX,oldY+player.vy*dt,grounded);
   flyHook(dt);
   if (rope) {
     const beforeX=player.x,beforeY=player.y;
@@ -468,8 +475,9 @@ function step(dt) {
     }
   }
   const stillGrounded=onGround();
-  if(slideDirection && (hitWall || !stillGrounded)) {
+  if(slideDirection && (hitWall || !stillGrounded || reachedSlickEnd || slickAt(player.x)!==slickContact)) {
     slideDirection=0;
+    if(stillGrounded && !rope) player.vx=0;
     slickContact=stillGrounded ? slickAt(player.x) : null;
   }
   if (rope && stillGrounded) player.vx*=Math.exp(-3*dt);
