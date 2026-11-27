@@ -225,6 +225,10 @@ function ceilingAt(x) {
 function slickAt(x) {
   return chunk(Math.floor(x/CELL)).slicks.find(({start,end})=>x>=start && x<end) || null;
 }
+function slickGrade(direction,distance) {
+  const x=player.x;
+  return (rock(x+direction*distance,true)-rock(x,true))/distance;
+}
 function onGround() {
   return Math.abs(player.y-floorAt(player.x))<.5;
 }
@@ -534,16 +538,26 @@ function step(dt) {
     const slick=Math.abs(player.y-rockFloorAt(player.x))<.5 ? slickAt(player.x) : null;
     if(walk) {
       face(walk);
-      if(slick && slick!==slickContact) {
-        slideDirection=walk;
-        caveAudio.play('slip',walk*.25);
+      if(slick) {
+        const grade=slickGrade(walk,T.walkSpeed*dt);
+        if(Math.abs(grade)>T.guanoSlideGrade+1e-8) {
+          slideDirection=grade>0 ? walk : -walk;
+        } else if(slick!==slickContact) {
+          slideDirection=walk;
+        }
+        if(slideDirection) caveAudio.play('slip',slideDirection*.25);
       }
       slickContact=slick;
     } else if(!slick) slickContact=null;
     walking=Boolean(walk && !slideDirection);
     player.vx=walkingVelocity(walk,dt);
   }
-  if (slideDirection && grounded) player.vx=slideDirection*T.slideSpeed;
+  if (slideDirection && grounded) {
+    if(slickGrade(slideDirection,T.slideSpeed*dt)<-T.guanoSlideGrade-1e-8) {
+      slideDirection=0;
+      player.vx=0;
+    } else player.vx=slideDirection*T.slideSpeed;
+  }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
   player.vx *= drag;

@@ -20,6 +20,7 @@ const TUNING = Object.freeze({
   walkSpeed: 75,
   walkSlopePenalty: .18,
   slideSpeed: 152,
+  guanoSlideGrade: .06,
   guanoStart: 512,
   hallucinationDuration: 20,
   redMushroomChance: .15,
