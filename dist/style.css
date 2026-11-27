@@ -21,6 +21,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
 
 #panel :is(button,input,label){font-size:18px}
 #panel .primary,[data-screen="title"] header strong,[data-screen="ended"] header strong{font-weight:400}
+#panel[data-screen="pause"] #back{display:block;margin-inline:auto}
 #panel[data-screen="title"]{
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:auto minmax(min-content,1fr);
