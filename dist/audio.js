@@ -1,7 +1,15 @@
 'use strict';
 
 const caveAudio = (() => {
-  let context, master, noise;
+  const level=.68;
+  let context, master, noise, waterfall;
+
+  function noiseBuffer(seconds) {
+    const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*seconds),context.sampleRate);
+    const samples=buffer.getChannelData(0);
+    for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+    return buffer;
+  }
   let muted = false;
   try { muted = localStorage.getItem('deadfall-muted') === 'true'; } catch {}
 
@@ -12,11 +20,9 @@ const caveAudio = (() => {
       if (!context) {
         context = new Audio();
         master = context.createGain();
-        master.gain.value = .55;
+        master.gain.value = level;
         master.connect(context.destination);
-        noise = context.createBuffer(1,Math.ceil(context.sampleRate*.3),context.sampleRate);
-        const samples = noise.getChannelData(0);
-        for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+        noise = noiseBuffer(.3);
       }
       if (context.state==='suspended') context.resume().catch(()=>{});
     } catch {}
@@ -87,6 +93,14 @@ const caveAudio = (() => {
         pitch('sine',3900,1500,.052,.085,.155);
         break;
       case 'cut': grit(5600,950,.24,.36);pitch('triangle',1000,190,.17,.24);break;
+      case 'rockfall':
+        grit(240,65,.48,.29);
+        pitch('sine',102,37,.55,.095,.08);
+        for(const delay of [.06,.15,.29,.46,.68]) {
+          const stone=420+Math.random()*760;
+          grit(stone,stone*.34,.145,.16-delay*.10,delay);
+        }
+        break;
       case 'drip': {
         const size=.78+Math.random()*.44;
         pitch('sine',950*size,1590*size,.11,.18);
@@ -101,11 +115,43 @@ const caveAudio = (() => {
     }
   }
 
+  function setWaterfall(strength,pan=0) {
+    if (!context || !master || (muted && strength>0)) return;
+    if (!waterfall) {
+      if (strength<=0) return;
+      const source=context.createBufferSource();
+      const filter=context.createBiquadFilter();
+      const gain=context.createGain();
+      const stereo=context.createStereoPanner?.();
+      source.buffer=noiseBuffer(2.4);
+      source.loop=true;
+      filter.type='lowpass';
+      filter.Q.value=.4;
+      gain.gain.value=0;
+      source.connect(filter);
+      filter.connect(gain);
+      if(stereo) {
+        gain.connect(stereo);
+        stereo.connect(master);
+      } else gain.connect(master);
+      source.start();
+      waterfall={filter,gain,stereo,strength:0,pan:0};
+    }
+    if(strength===waterfall.strength && pan===waterfall.pan) return;
+    if(strength!==0 && Math.abs(strength-waterfall.strength)<.012 && Math.abs(pan-waterfall.pan)<.025) return;
+    waterfall.strength=strength;
+    waterfall.pan=pan;
+    const now=context.currentTime;
+    waterfall.gain.gain.setTargetAtTime(strength*.38,now,.18);
+    waterfall.filter.frequency.setTargetAtTime(430+strength*1570,now,.22);
+    waterfall.stereo?.pan.setTargetAtTime(pan,now,.18);
+  }
+
   function toggle() {
     muted=!muted;
     try { localStorage.setItem('deadfall-muted',String(muted)); } catch {}
-    if (master) master.gain.setTargetAtTime(muted?0:.55,context.currentTime,.025);
+    if (master) master.gain.setTargetAtTime(muted?0:level,context.currentTime,.025);
     if (!muted) unlock();
   }
-  return {unlock,play,toggle,get muted(){return muted;}};
+  return {unlock,play,setWaterfall,toggle,get muted(){return muted;}};
 })();

@@ -84,7 +84,7 @@ function reset(value) {
   rope = null;
   shot = null;
   resetPumpTiming();
-  soundClock={drip:.75,bat:0,reel:0,aim:0,stride:0};
+  soundClock={drip:.75,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
 function setLineEvent(label) {
@@ -327,6 +327,10 @@ function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
     caveAudio.play('drip',Math.random()*1.6-.8,.65+Math.random()*.35);
     soundClock.drip=time+.95+Math.random()*2.25;
   }
+  if (time>=soundClock.rockfall) {
+    caveAudio.play('rockfall',Math.random()*1.8-.9,.53+Math.random()*.25);
+    soundClock.rockfall=time+12+Math.random()*19;
+  }
   if (time<soundClock.bat) return;
   const range=300;
   soundClock.bat=time+.25;
@@ -426,6 +430,7 @@ function line(color,x,y,a,b) {
   ctx.lineTo(Math.round(a)+.5,Math.round(b)+.5);ctx.stroke();
 }
 function backdrop(t) {
+  const waterfalls=[];
   const river = H-44;
   fill('#101a29',0,0,W,H);
   fill('#152533',0,176,W,H-176);
@@ -450,6 +455,7 @@ function backdrop(t) {
       }
       if(layer===2 && ((i%5)+5)%5===2) {
         const fx=x+41, lip=top+taper*.72, height=river-lip;
+        waterfalls.push({x:fx+4,top:lip,bottom:river});
         fill('#294b58',fx-2,lip,13,height);
         fill('#396675',fx,lip,8,height);
         fill('#4c7e87',fx+2,lip,2,height);
@@ -477,6 +483,7 @@ function backdrop(t) {
     fill(i%5?'#285362':'#40818b',x,y,8+i%15,1);
     if(i%7===0) fill('#54939b',x+3,y,4,1);
   }
+  return waterfalls;
 }
 function terrain(t) {
   const mushrooms=[];
@@ -667,7 +674,61 @@ function lightFade(x,y,radius,strength) {
   lightCtx.fillStyle=gradient;
   lightCtx.fillRect(x-radius,y-radius,radius*2,radius*2);
 }
-function drawCaveLighting(lamp,mushrooms) {
+function riverGlow(t) {
+  const scroll=camera*.51, span=148;
+  const patches=[];
+  for(let i=Math.floor(scroll/span)-1;i<=Math.ceil((scroll+W)/span);i++) {
+    const r=random(i+0x0b11);
+    if(r()>.38) continue;
+    const x=i*span-scroll+20+r()*108, y=H-37+r()*29;
+    if(rock(camera+x,true)<LAST_SOLID_LEDGE) continue;
+    const phase=r()*Math.PI*2;
+    patches.push({x,y,glow:.49+Math.sin(t*1.7+phase)*.21,phase});
+  }
+  return patches;
+}
+function daylightShafts() {
+  const span=1640, shafts=[];
+  for(let i=Math.floor(camera/span)-1;i<=Math.ceil((camera+W)/span);i++) {
+    const r=random(i+0x51c8);
+    const world=i*span+span*(.27+r()*.45);
+    const x=world-camera;
+    if(x<-170 || x>W+170) continue;
+    shafts.push({x,top:rock(world)-11,depth:240+r()*116,slant:(r()-.5)*205,width:19+r()*16});
+  }
+  return shafts;
+}
+function paintShaft(context,shaft,color) {
+  const {x,top,depth,slant,width}=shaft;
+  const gradient=context.createLinearGradient(x,top,x+slant,depth);
+  gradient.addColorStop(0,`rgba(${color},.77)`);
+  gradient.addColorStop(.18,`rgba(${color},.55)`);
+  gradient.addColorStop(1,`rgba(${color},0)`);
+  context.fillStyle=gradient;
+  context.beginPath();
+  context.moveTo(x-3,top);
+  context.lineTo(x+5,top);
+  context.lineTo(x+slant+width,depth);
+  context.lineTo(x+slant-width,depth);
+  context.closePath();
+  context.fill();
+}
+function updateWaterfallAudio(waterfalls) {
+  let nearest=Infinity, pan=0;
+  const x=player.x-camera;
+  for(const fall of waterfalls) {
+    const dx=fall.x-x;
+    const dy=player.y-clamp(player.y,fall.top,fall.bottom);
+    const distance=Math.hypot(dx,dy);
+    if(distance<nearest) {
+      nearest=distance;
+      pan=clamp(dx/245,-1,1);
+    }
+  }
+  const proximity=mode==='run' ? Math.max(0,1-nearest/290) : 0;
+  caveAudio.setWaterfall(proximity*proximity,proximity>0?pan:0);
+}
+function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
   lightCtx.globalCompositeOperation='source-over';
   lightCtx.clearRect(0,0,W,H);
   lightCtx.fillStyle='rgba(3,6,15,.87)';
@@ -689,14 +750,37 @@ function drawCaveLighting(lamp,mushrooms) {
     lightCtx.restore();
   }
   for (const mushroom of mushrooms) lightFade(mushroom.x,mushroom.y,21,mushroom.glow);
+  for(const {x,y,glow} of patches) lightFade(x,y,33,glow);
+  for(const shaft of shafts) paintShaft(lightCtx,shaft,'255,255,255');
   ctx.drawImage(lightMask,0,0);
+  for(const shaft of shafts) {
+    ctx.globalAlpha=.29;
+    paintShaft(ctx,shaft,'255,229,162');
+    ctx.globalAlpha=1;
+    const {x,top,depth,slant,width}=shaft;
+    for(let i=0;i<10;i++) {
+      const slide=(t*(.065+i%3*.023)+i*.172)%1;
+      const drift=Math.sin(i*13+t*.7)*width*slide*.73;
+      fill(`rgba(255,232,184,${(1-slide)*.62})`,x+slant*slide+drift,mix(top,depth,slide),i%3===0?2:1,1);
+    }
+  }
+  for(const {x,y,glow,phase} of patches) {
+    for(let i=0;i<9;i++) {
+      const drift=Math.sin(t*.9+phase+i*4)*25;
+      const px=x+drift, py=y+Math.sin(i*3+phase)*8;
+      if(rock(camera+px,true)>=LAST_SOLID_LEDGE && py<H) {
+        const shimmer=.56+.44*Math.sin(t*2+i*1.5+phase);
+        fill(`rgba(98,249,201,${glow*shimmer})`,px,py,3+i%6,1);
+      }
+    }
+  }
   for (const {x,y,glow} of mushrooms) {
     fill(`rgba(94,224,163,${glow})`,x-3,y,8,2);
     fill(`rgba(165,255,200,${glow+.15})`,x-1,y-1,3,1);
   }
 }
 function render(t) {
-  backdrop(t);
+  const waterfalls=backdrop(t);
   const mushrooms=terrain(t);
   const lamp=helmetLamp(t);
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
@@ -710,7 +794,7 @@ function render(t) {
     batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
   }
   foreground(t);
-  drawCaveLighting(lamp,mushrooms);
+  drawCaveLighting(lamp,mushrooms,riverGlow(t),daylightShafts(),t);
   for(const [x,y,distance] of batEyes) {
     if(distance>300) continue;
     const glow=clamp(1-distance/360,.2,1);
@@ -764,6 +848,7 @@ function render(t) {
   }
   hero(t,lamp);
   drawLauncher(mountX,mountY,angle);
+  return waterfalls;
 }
 function score() {return Math.floor((peak-START_X)/10);}
 function finish() {
@@ -882,7 +967,7 @@ function frame(now) {
     while(accumulator>=1/120 && mode==='run') {step(1/120);accumulator-=1/120;}
   } else accumulator=0;
   last=now;
-  render(mode==='title'?now/1000:time);
+  updateWaterfallAudio(render(mode==='title'?now/1000:time));
   $('distance').textContent=`${score()} m`;
   $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':'READY';
   requestAnimationFrame(frame);
