@@ -88,11 +88,17 @@ const caveAudio = (() => {
       case 'walk': grit(890,320,.12,.19);pitch('sine',104,48,.09,.11);break;
       case 'jump': grit(710,380,.10,.14);pitch('triangle',100,210,.12,.105);break;
       case 'land': grit(1150,310,.18,.29);pitch('sine',125,43,.15,.20);break;
-      case 'bat':
-        pitch('sine',4200,1700,.064,.11);
-        pitch('triangle',3100,1340,.070,.095,.083);
-        pitch('sine',3900,1500,.052,.085,.155);
+      case 'bat': {
+        const note=.89+Math.random()*.22;
+        grit(680,260,.115,.17);
+        grit(360,720,.095,.14,.128);
+        pitch('sawtooth',960*note,440*note,.15,.052,.022);
+        pitch('triangle',2750*note,1130*note,.17,.125,.035);
+        pitch('sine',1820*note,3120*note,.072,.064,.11);
+        pitch('triangle',2150*note,685*note,.19,.10,.178);
+        grit(2150,910,.24,.105,.135);
         break;
+      }
       case 'cut': grit(5600,950,.24,.36);pitch('triangle',1000,190,.17,.24);break;
       case 'rockfall':
         grit(240,65,.48,.29);

@@ -1060,6 +1060,30 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
   }
   for(const mushroom of mushrooms) paintMushroom(mushroom);
 }
+const batWing = [
+  [4,-2,7],[6,-4,8],[8,-6,6],[10,-7,5],
+  [12,-7,6],[14,-6,3],[16,-5,2]
+];
+function paintBat(x,y,t,phase) {
+  const beat=Math.sin(t*19+phase);
+  for(const side of [-1,1]) {
+    for(const [span,edge,depth] of batWing) {
+      const flex=Math.round(beat*span*.48);
+      const wx=x+(side<0?-span-1:span);
+      const wy=y+edge+flex;
+      fill('#28172e',wx,wy,2,depth+2);
+      fill('#704155',wx,wy+1,2,Math.max(1,depth-1));
+      if(span%4===0) fill('#a15a67',wx,wy,2,1);
+    }
+  }
+  fill('#301e35',x-5,y-3,11,8);
+  fill('#764355',x-3,y-4,7,7);
+  fill('#995263',x-4,y-7,2,5);
+  fill('#995263',x+3,y-7,2,5);
+  fill('#412539',x-2,y+1,5,3);
+  fill('#dbb391',x-2,y+2,1,2);
+  fill('#dbb391',x+2,y+2,1,2);
+}
 function render(t) {
   const waterfalls=backdrop(t);
   const mushrooms=terrain(t);
@@ -1069,9 +1093,7 @@ function render(t) {
   for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
     const [world,y]=batPosition(b,t),x=world-camera;
     if(solid(world,y)) continue;
-    const flap=Math.round(Math.sin(t*20+b[2])*5);
-    fill('#311a34',x-9,y+flap,5,3);fill('#61324c',x-5,y-1,10,4);
-    fill('#311a34',x+4,y+flap,5,3);fill('#bd6378',x-2,y-3,4,5);
+    paintBat(x,y,t,b[2]);
     batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
   }
   foreground(t);
@@ -1079,8 +1101,10 @@ function render(t) {
   for(const [x,y,distance] of batEyes) {
     if(distance>300) continue;
     const glow=clamp(1-distance/360,.2,1);
-    fill(`rgba(236,105,112,${glow})`,x-2,y-2,1,1);
-    fill(`rgba(255,197,144,${glow})`,x+1,y-2,1,1);
+    fill(`rgba(241,76,83,${glow})`,x-3,y-2,2,1);
+    fill(`rgba(241,76,83,${glow})`,x+2,y-2,2,1);
+    fill(`rgba(255,203,153,${glow})`,x-2,y-1,1,1);
+    fill(`rgba(255,203,153,${glow})`,x+2,y-1,1,1);
   }
   if(cutFlash) {
     const age=time-cutFlash.at;

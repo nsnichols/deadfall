@@ -30,5 +30,5 @@ const TUNING = Object.freeze({
   swingReversalSpeed: 9,
   batStart: 1550,
   batRamp: 3300,
-  batCutRadius: 7
+  batCutRadius: 9
 });
