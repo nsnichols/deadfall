@@ -11,8 +11,8 @@ const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
-let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, nudges, time;
-let swingDirection, bufferedNudge;
+let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
+let swingDirection, bufferedPump, leanDirection, leanUntil, lean;
 let mode = 'title', previousMode, lineEvent, lineEventTime;
 let records = [];
 try {
@@ -69,7 +69,7 @@ function reset(value) {
   player = {x:START_X,y:rock(START_X,true)-FEET_OFFSET,vx:0,vy:0};
   rope = null;
   shot = null;
-  camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; nudges = new Set(); swingDirection = 0; bufferedNudge = null; time = 0; setLineEvent('');
+  camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; setLineEvent('');
 }
 function setLineEvent(label) {
   lineEvent = label;
@@ -79,7 +79,7 @@ function aimHeading() {
   return facing===1 ? aimPitch : Math.PI-aimPitch;
 }
 function fire() {
-  bufferedNudge = null;
+  bufferedPump = null;
   if (rope || shot) {
     setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
     rope = shot = null;
@@ -98,8 +98,8 @@ function flyHook(dt) {
     if (solid(x,y)) {
       const length = Math.hypot(x-player.x,y-player.y);
       rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
-      nudges.clear();
-      bufferedNudge = null;
+      pumps.clear();
+      bufferedPump = null;
       swingDirection = Math.sign(player.vx);
       shot = null;
       return;
@@ -177,38 +177,50 @@ function checkBatCuts() {
       const [x,y]=batPosition(bat,time);
       if(!solid(x,y) && batCuts(x,y)) {
         rope=null;
-        bufferedNudge=null;
+        bufferedPump=null;
         setLineEvent('BAT CUT LINE');
         return;
       }
     }
   }
 }
-function applyNudge(direction) {
-  const speed = Math.abs(player.vx);
-  const boost = 1-clamp(speed/T.nudgeBoostSpeed,0,1);
-  const impulse = mix(T.nudge,T.maxNudge,boost);
-  const previousDirection = Math.sign(player.vx);
-  player.vx += direction*impulse;
-  const nextDirection = Math.sign(player.vx);
-  // An impulse that flips the hero directly does not refresh either nudge.
-  if (rope && nextDirection && nextDirection!==previousDirection) swingDirection=nextDirection;
-  nudges.add(direction);
+function applyPump(direction, atReversal=false) {
+  const dx=player.x-rope.x, dy=player.y-rope.y;
+  const radius=Math.hypot(dx,dy)||1;
+  const side=dy<0?-1:1;
+  const tx=dy/radius*side, ty=-dx/radius*side;
+  const tangentSpeed=player.vx*tx+player.vy*ty;
+  const boost=1-clamp(Math.abs(tangentSpeed)/T.pumpBoostSpeed,0,1);
+  const impulse=direction*mix(T.pump,T.maxPump,boost)*(atReversal ? T.pumpTurnBoost : 1);
+  const previousDirection=Math.sign(player.vx);
+  player.vx+=tx*impulse;
+  player.vy+=ty*impulse;
+  const nextDirection=Math.sign(player.vx);
+  // An impulse-induced reversal keeps the current pump allowance.
+  if(nextDirection && nextDirection!==previousDirection) swingDirection=nextDirection;
+  pumps.add(direction);
+  leanDirection=-direction;
+  leanUntil=time+T.pumpPoseTime;
 }
-function requestNudge(direction) {
+function requestPump(leanInput) {
+  const direction=-leanInput;
   const speed=Math.abs(player.vx);
-  const approachingTurn=rope?.taut && direction===-swingDirection &&
-    speed<=T.nudgeBufferSpeed && (player.x-rope.x)*swingDirection>0;
-  if (approachingTurn && (speed>=T.swingReversalSpeed || nudges.has(direction))) {
-    bufferedNudge={direction, expires:time+T.nudgeBufferTime};
-  } else if (!nudges.has(direction)) {
-    applyNudge(direction);
+  const approachingTurn=rope.taut && direction===-swingDirection &&
+    speed<=T.pumpBufferSpeed && (player.x-rope.x)*swingDirection>0;
+  if (approachingTurn && (speed>=T.swingReversalSpeed || pumps.has(direction))) {
+    bufferedPump={direction, expires:time+T.pumpBufferTime};
+    leanDirection=leanInput;
+    leanUntil=time+T.pumpPoseTime;
+  } else if (!pumps.has(direction)) {
+    applyPump(direction);
   }
 }
 function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   const grounded=onGround();
   const aiming=aimingControls(grounded);
+  const leanTarget=!aiming && time<leanUntil ? leanDirection : 0;
+  lean=mix(lean,leanTarget,1-Math.exp(-T.pumpPoseResponse*dt));
   const horizontal=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
   if (aiming) {
     const tilt=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
@@ -243,15 +255,20 @@ function step(dt) {
       if (!grounded) player.vx*=Math.exp(-3*dt);
     }
   }
-  if (bufferedNudge && time>bufferedNudge.expires) bufferedNudge=null;
+  if (bufferedPump && time>bufferedPump.expires) bufferedPump=null;
+  if (rope?.taut && !grounded && time>=leanUntil &&
+      Math.abs(player.x-rope.x)<2 && Math.hypot(player.vx,player.vy)<3) {
+    pumps.clear();
+    swingDirection=0;
+  }
   if (rope?.taut && Math.abs(player.vx)>=T.swingReversalSpeed) {
     const direction=Math.sign(player.vx);
     const reversed=swingDirection && direction!==swingDirection;
     swingDirection=direction;
     if (reversed) {
-      nudges.clear();
-      if (bufferedNudge?.direction===direction) applyNudge(direction);
-      bufferedNudge=null;
+      pumps.clear();
+      if (bufferedPump?.direction===direction) applyPump(direction,true);
+      bufferedPump=null;
     }
   }
   checkBatCuts();
@@ -408,11 +425,11 @@ const heroBoot = [
   '.ooo.'
 ];
 const standingBoot = ['oPPo.', 'oPpo.', ...heroBoot];
-function sprite(rows, x, y) {
+function sprite(rows, x, y, shear=0) {
   for(let row=0;row<rows.length;row++) {
     for(let col=0;col<rows[row].length;col++) {
       const color=heroPalette[rows[row][col]];
-      if(color) fill(color,x+col,y+row,1,1);
+      if(color) fill(color,x+col-Math.round((y+row)*shear),y+row,1,1);
     }
   }
 }
@@ -424,19 +441,21 @@ function hero(t) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(facing,1);
-  fill('#ba3648',-8,-8,5,2);
-  fill('#ff6759',-11-sway,-7+sway,5,1);
-  fill('#ba3648',-10-sway,-6+sway,4,1);
+  const shear=grounded ? 0 : lean*facing*.54;
+  const headShift=Math.round(8*shear);
+  fill('#ba3648',headShift-8,-8,5,2);
+  fill('#ff6759',headShift-11-sway,-7+sway,5,1);
+  fill('#ba3648',headShift-10-sway,-6+sway,4,1);
   if (grounded) {
     const bootY=FEET_OFFSET-standingBoot.length;
     const step=Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
     sprite(standingBoot,step,bootY);
     sprite(standingBoot,-5-step,bootY);
   } else {
-    sprite(heroBoot,-1-stride,5);
-    sprite(heroBoot,-5+stride,6);
+    sprite(heroBoot,-1-stride,5,shear);
+    sprite(heroBoot,-5+stride,6,shear);
   }
-  sprite(heroBody,-7,-11);
+  sprite(heroBody,-7,-11,shear);
   ctx.restore();
 }
 function drawLauncher(x,y,angle) {
@@ -583,7 +602,7 @@ window.addEventListener('keydown',e=>{
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
     if(e.shiftKey || aimingControls(onGround())) facing=direction;
-    else requestNudge(direction);
+    else requestPump(direction);
   }
 });
 window.addEventListener('keyup',e=>keys.delete(e.key));
