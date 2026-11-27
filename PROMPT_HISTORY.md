@@ -673,3 +673,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 0aa4a4f1d4127db47412fd59d10b38d8602b1a2542df6180db366a94c62a0eeb -->
 
 > push
+
+## Prompt 109
+
+<!-- codex-prompt 61f2dc22e1fe5b79a65b18555efbb48e10a84a79f6c65487595c25af76a09dd5 -->
+
+> the fullscreen button in mobile doesn't work and when you tap it it shows a message about safari that never goes away... what's the point of it?
