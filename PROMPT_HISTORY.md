@@ -667,3 +667,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 72406fa715ae4139531f2a11d7c789775a2b07ae49c2cd3431a5c6d283bf6b43 -->
 
 > a misplaced pump is too unforgiving. if you pump in the wrong direction based on your momentum it should just be ignored rather than working against you
+
+## Prompt 108
+
+<!-- codex-prompt 0aa4a4f1d4127db47412fd59d10b38d8602b1a2542df6180db366a94c62a0eeb -->
+
+> push
