@@ -8,6 +8,7 @@ const TUNING = Object.freeze({
   aimSpeed: 2.5,
   aimHoldMs: 160,
   walkSpeed: 75,
+  maxWalkSlopeDegrees: 80,
   pump: 43,
   maxPump: 70,
   pumpTurnBoost: 1.5,

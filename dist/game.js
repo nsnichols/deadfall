@@ -14,6 +14,7 @@ const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
 const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 95;
 const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
+const MAX_WALK_GRADE = Math.tan(T.maxWalkSlopeDegrees*Math.PI/180);
 const keys = new Set();
 let spacePress = null;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -152,15 +153,18 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
     const nextX=blockedX ? x : x+dx;
     const nextY=fromY+dy*(i+1);
     const bottom=floorAt(nextX), top=ceilingAt(nextX);
-    const slopeAllowance=followFloor ? Math.abs(dx)+.05 : .05;
-    if((nextY>bottom && y>bottom+slopeAllowance) || (nextY<top && y<top-.05)) {
+    const travel=Math.abs(nextX-x);
+    const rise=y-bottom;
+    const following=followFloor && dy>=0 && Math.abs(y-floorAt(x))<.5;
+    const canClimb=following && travel>0 && rise<travel*MAX_WALK_GRADE-1e-8;
+    if(bottom<top || (nextY>bottom && rise>.05 && !canClimb) || (nextY<top && y<top-.05)) {
       blockedX=true;
     } else {
       x=nextX;
     }
     const floor=x===nextX?bottom:floorAt(x);
     const ceiling=x===nextX?top:ceilingAt(x);
-    if (followFloor && dy>=0 && floor-y<=Math.abs(dx)+.05) {
+    if (following && floor-y<=travel+.05) {
       y=floor;
       blockedY=true;
     } else {
