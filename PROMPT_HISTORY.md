@@ -763,3 +763,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt dcaa45980f485448c4ed34797e15890025375575b79f512856da631a5466a6ce -->
 
 > speed bonus... not speed bonush
+
+## Prompt 124
+
+<!-- codex-prompt cdbed7299699dd039ad127ece7ef86f6cd5485542068ca4816f8be33322504dd -->
+
+> the play this seed link doesn't really make a ton of sense. the share button should just copy that link if on a device that doesn't support sharing
