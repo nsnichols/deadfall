@@ -691,3 +691,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 750fa09e8d32fed4752dc9ca5264717c52b45a7ad745d1f4f43e5772af102985 -->
 
 > I want to make the final score more interesting. It should be distance with a speed bonus.
+
+## Prompt 112
+
+<!-- codex-prompt 25251c650a46f6636353e066161c6740bf30ef2c9449284c28b2cf6cd4eb34b7 -->
+
+> Ok, I want to add additional perils. There should be loose stalagtites that break loose when there is a tremor. There should be periodic tremors that cause all loose stalagtites to fall. Falling debris will cut the rope or stun the character and make him fall if they hit him directly. There should be a rumble when a tremor starts. These should be relatively rare.
