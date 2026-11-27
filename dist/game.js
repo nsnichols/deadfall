@@ -22,7 +22,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let soundClock;
-let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash;
+let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let records = [];
 try {
   const saved = JSON.parse(localStorage.getItem('deadfall-scores'));
@@ -852,23 +852,26 @@ function render(t) {
 }
 function score() {return Math.floor((peak-START_X)/10);}
 function finish() {
-  caveAudio.play('fall');
+  deathEndsAt=performance.now()+T.deathScreenMs;
+  caveAudio.play('terror');
+  caveAudio.play('splash',0,1,T.deathSplashMs/1000);
   records.push({seed,distance:score()});
   records.sort((a,b)=>b.distance-a.distance);
   records=records.slice(0,10);
   try {localStorage.setItem('deadfall-scores',JSON.stringify(records));} catch {}
-  show('ended');
+  show('dying');
 }
 function show(next) {
   if(next==='pause' || next==='scores') caveAudio.play('menu');
   mode=next;keys.clear();spacePress=null;
-  $('panel').hidden=next==='run';
+  $('panel').hidden=next==='run' || next==='dying';
   $('launch').hidden=next==='scores' || next==='pause';
   $('board').hidden=next!=='scores';
   $('back').hidden=next!=='scores' && next!=='pause';
   $('back').textContent=next==='pause'?'Resume':'Back';
   $('scores').hidden=next==='scores';
-  $('title').textContent={title:'DEADFALL',ended:'RUN OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
+  $('scores').disabled=next==='dying';
+  $('title').textContent={title:'DEADFALL',ended:'GAME OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
   $('message').textContent={
     title:'Fire from the ledge, then reel in to swing across the abyss.',
     ended:`You reached ${score()} m in cave ${seed}.`,
@@ -967,6 +970,7 @@ function frame(now) {
     while(accumulator>=1/120 && mode==='run') {step(1/120);accumulator-=1/120;}
   } else accumulator=0;
   last=now;
+  if(mode==='dying' && now>=deathEndsAt) show('ended');
   updateWaterfallAudio(render(mode==='title'?now/1000:time));
   $('distance').textContent=`${score()} m`;
   $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':'READY';

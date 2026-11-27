@@ -69,10 +69,10 @@ const caveAudio = (() => {
     source.stop(start+duration);
   }
 
-  function play(cue,pan=0,strength=1) {
+  function play(cue,pan=0,strength=1,offset=0) {
     if (muted || !context || (context.state!=='running' && cue!=='start' && cue!=='menu')) return;
-    const pitch=(type,from,to,length,volume,delay)=>tone(type,from,to,length,volume*strength,pan,delay);
-    const grit=(from,to,length,volume,delay)=>texture(from,to,length,volume*strength,pan,delay);
+    const pitch=(type,from,to,length,volume,delay=0)=>tone(type,from,to,length,volume*strength,pan,offset+delay);
+    const grit=(from,to,length,volume,delay=0)=>texture(from,to,length,volume*strength,pan,offset+delay);
     switch (cue) {
       case 'fire': grit(3900,370,.19,.36);pitch('sawtooth',410,125,.13,.12);break;
       case 'latch': grit(2300,600,.12,.30);pitch('triangle',1040,560,.12,.19);pitch('sine',610,260,.16,.14,.035);break;
@@ -109,7 +109,21 @@ const caveAudio = (() => {
         break;
       }
       case 'start': pitch('triangle',250,380,.15,.13);pitch('triangle',380,630,.19,.13,.11);break;
-      case 'fall': grit(330,74,.46,.22);pitch('triangle',250,56,.58,.19);break;
+      case 'terror':
+        pitch('triangle',310,475,.16,.22);
+        pitch('sawtooth',475,335,.23,.12,.10);
+        pitch('triangle',350,176,.31,.19,.22);
+        pitch('sine',920,515,.31,.075,.14);
+        grit(1400,380,.33,.11,.13);
+        break;
+      case 'splash':
+        grit(3100,570,.22,.42);
+        grit(740,140,.43,.29,.018);
+        pitch('sine',148,52,.27,.18,.022);
+        grit(1900,660,.16,.13,.18);
+        pitch('sine',500,710,.09,.065,.24);
+        pitch('sine',290,500,.11,.055,.34);
+        break;
       case 'menu': pitch('triangle',520,330,.09,.12);break;
       default: break;
     }

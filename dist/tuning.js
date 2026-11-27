@@ -9,6 +9,8 @@ const TUNING = Object.freeze({
   aimHoldMs: 160,
   walkSpeed: 75,
   jumpSpeed: 182,
+  deathSplashMs: 680,
+  deathScreenMs: 1250,
   maxWalkSlopeDegrees: 80,
   pump: 43,
   maxPump: 70,
