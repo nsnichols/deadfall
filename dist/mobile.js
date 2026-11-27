@@ -12,6 +12,10 @@ if (isMobileDevice(navigator)) {
   const dpad=$('touch-dpad');
   const grapple=$('touch-grapple');
   const fullscreen=$('fullscreen');
+  const rotateFullscreen=$('rotate-fullscreen');
+  const status=$('mobile-status');
+  const canFullscreen=document.fullscreenEnabled && typeof stage.requestFullscreen==='function';
+  let statusTimer;
   const menu=$('mobile-menu');
   const options=$('game-options');
   const portrait=matchMedia('(orientation: portrait)');
@@ -21,7 +25,7 @@ if (isMobileDevice(navigator)) {
   stage.dataset.mobile='true';
   $('keyboard-help').hidden=true;
   $('touch-help').hidden=false;
-  fullscreen.hidden=false;
+  fullscreen.hidden=rotateFullscreen.hidden=!canFullscreen;
   menu.hidden=false;
 
   function setMenu(open) {
@@ -33,11 +37,17 @@ if (isMobileDevice(navigator)) {
   stage.addEventListener('contextmenu',e=>{
     if(e.target.tagName!=='INPUT') e.preventDefault();
   });
+  function dismissFullscreenStatus() {
+    clearTimeout(statusTimer);
+    status.hidden=true;
+  }
   document.addEventListener('pointerdown',e=>{
+    dismissFullscreenStatus();
     if(!options.hidden && !menu.contains(e.target) && !options.contains(e.target)) setMenu(false);
   });
   function syncMobileScreen() {
     setMenu(false);
+    dismissFullscreenStatus();
     dpadPointer=null;
     gesture=null;
     touchKeys.clear();
@@ -138,29 +148,27 @@ if (isMobileDevice(navigator)) {
 
   async function toggleFullscreen() {
     setMenu(false);
-    const status=$('mobile-status');
-    status.hidden=true;
+    dismissFullscreenStatus();
     if(document.fullscreenElement) {
       try { await document.exitFullscreen(); } catch {}
       return;
     }
     try {
-      if(!stage.requestFullscreen) throw new Error('Fullscreen unavailable');
       await stage.requestFullscreen();
     } catch {
-      status.textContent=/iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.platform==='MacIntel'
-        ? 'For an app-style view, use Safari’s Add to Home Screen.'
-        : 'Fullscreen is unavailable in this browser. Rotate sideways to play.';
+      status.textContent='Fullscreen could not start.';
       status.hidden=false;
+      statusTimer=setTimeout(dismissFullscreenStatus,2500);
       return;
     }
     try { await screen.orientation?.lock?.('landscape'); } catch {}
   }
-  fullscreen.onclick=$('rotate-fullscreen').onclick=toggleFullscreen;
+  fullscreen.onclick=rotateFullscreen.onclick=toggleFullscreen;
   document.addEventListener('fullscreenchange',()=>{
     const label=document.fullscreenElement?'Exit fullscreen':'Fullscreen';
     fullscreen.textContent=label;
-    $('rotate-fullscreen').textContent=label;
+    rotateFullscreen.textContent=label;
+    dismissFullscreenStatus();
   });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && mode==='run') show('pause');
