@@ -709,3 +709,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 6b1e29126dbd29f66a8c3a15021eee617d8372fbd5269d29973210058c2dfd01 -->
 
 > commit the tremors stuff
+
+## Prompt 115
+
+<!-- codex-prompt 3054c35de86bb2247a06db50128b2572e0260c2019abac7360f133fd755ebca4 -->
+
+> update on the sharing logic. it needs to include a link to the game that opens with the seed for the score. The score should also show the seed
