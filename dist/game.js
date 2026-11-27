@@ -209,7 +209,17 @@ function slickAt(x) {
 function onGround() {
   return Math.abs(player.y-floorAt(player.x))<.5;
 }
-function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
+function walkingVelocity(direction,dt) {
+  if(!direction) return 0;
+  const stride=T.walkSpeed*dt, x=player.x, y=player.y;
+  const rise=floorAt(x+direction*stride,y)-floorAt(x,y);
+  const grade=Math.abs(rise)/stride;
+  if(!Number.isFinite(grade) || grade>=MAX_WALK_GRADE-1e-8) return direction*T.walkSpeed;
+  const path=Math.hypot(1,grade);
+  const surfaceSpeed=T.walkSpeed*(1-T.walkSlopePenalty*grade/path);
+  return direction*surfaceSpeed/path;
+}
+function sweepPlayer(fromX,fromY,toX,toY,followFloor=false,walking=false) {
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(toX-fromX),Math.abs(toY-fromY))/2));
   const dx=(toX-fromX)/steps,dy=(toY-fromY)/steps;
   let x=fromX,y=fromY, blockedX=false, blockedY=false;
@@ -228,7 +238,8 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
     }
     const floor=x===nextX?bottom:floorAt(x,y);
     const ceiling=x===nextX?top:ceilingAt(x);
-    if (following && floor-y<=travel+.05) {
+    const canDescend=walking && travel>0 && floor-y<travel*MAX_WALK_GRADE-1e-8;
+    if (following && (floor-y<=travel+.05 || canDescend)) {
       y=floor;
       blockedY=true;
     } else {
@@ -382,13 +393,13 @@ function moveDirection(direction) {
   if(rope) requestPump(direction);
   else steerJump(direction);
 }
-function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
+function updateRunAudio(oldX,oldY,grounded,fallSpeed,previousLength) {
   const landed=onGround();
   if (landed && !grounded && fallSpeed>35) {
     caveAudio.play('land',0,clamp(fallSpeed/180,.44,1));
   }
   if (landed && grounded && !rope && !slideDirection) {
-    soundClock.stride+=Math.abs(player.x-oldX);
+    soundClock.stride+=Math.hypot(player.x-oldX,player.y-oldY);
     if (soundClock.stride>=21) {
       caveAudio.play('walk',facing*.14);
       soundClock.stride-=21;
@@ -450,6 +461,7 @@ function step(dt) {
     aimPitch=pitch;
     if(turn) face(turn);
   }
+  let walking=false;
   if (grounded && !rope && player.vy>=0 && !slideDirection) {
     const walk=heldAim ? 0 : horizontal;
     const slick=Math.abs(player.y-rockFloorAt(player.x))<.5 ? slickAt(player.x) : null;
@@ -461,7 +473,8 @@ function step(dt) {
       }
       slickContact=slick;
     } else if(!slick) slickContact=null;
-    player.vx=walk*T.walkSpeed;
+    walking=Boolean(walk && !slideDirection);
+    player.vx=walkingVelocity(walk,dt);
   }
   if (slideDirection && grounded) player.vx=slideDirection*T.slideSpeed;
   const oldX=player.x, oldY=player.y;
@@ -478,7 +491,7 @@ function step(dt) {
     reachedSlickEnd=(nextX-edge)*slideDirection>=0;
     if(reachedSlickEnd) nextX=edge;
   }
-  const hitWall=sweepPlayer(oldX,oldY,nextX,oldY+player.vy*dt,grounded);
+  const hitWall=sweepPlayer(oldX,oldY,nextX,oldY+player.vy*dt,grounded,walking);
   flyHook(dt);
   if (rope) {
     const beforeX=player.x,beforeY=player.y;
@@ -517,7 +530,7 @@ function step(dt) {
   }
   touchRedMushroom(oldX,oldY);
   checkBatCuts();
-  updateRunAudio(oldX,grounded,fallSpeed,previousLength);
+  updateRunAudio(oldX,oldY,grounded,fallSpeed,previousLength);
   peak=Math.max(peak,player.x);
   camera=mix(camera,player.x-158,1-Math.exp(-5*dt));
   if (player.y>=FALL_LIMIT) finish();

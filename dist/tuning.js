@@ -8,6 +8,7 @@ const TUNING = Object.freeze({
   aimSpeed: 2.5,
   aimHoldMs: 160,
   walkSpeed: 75,
+  walkSlopePenalty: .18,
   slideSpeed: 152,
   guanoStart: 512,
   hallucinationDuration: 20,
