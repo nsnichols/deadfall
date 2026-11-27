@@ -11,6 +11,7 @@ const TUNING = Object.freeze({
   slideSpeed: 152,
   guanoStart: 512,
   jumpSpeed: 182,
+  jumpSteerWindow: .20,
   deathSplashMs: 680,
   deathScreenMs: 1250,
   maxWalkSlopeDegrees: 80,

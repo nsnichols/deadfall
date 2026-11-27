@@ -22,7 +22,7 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
-let soundClock, slideDirection, slickContact;
+let soundClock, slideDirection, slickContact, jumpSteerUntil;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let records = [];
 try {
@@ -108,6 +108,7 @@ function reset(value) {
   resetPumpTiming();
   slideDirection=0;
   slickContact=null;
+  jumpSteerUntil=0;
   soundClock={drip:.75,waterDrip:0,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
@@ -349,6 +350,11 @@ function face(direction) {
   if (facing===direction) return;
   facing=direction;
   caveAudio.play('turn',direction*.18);
+}
+function steerJump(direction) {
+  if (!direction || rope || player.vy>=0 || time>=jumpSteerUntil) return;
+  player.vx=direction*T.walkSpeed;
+  face(direction);
 }
 function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
   const landed=onGround();
@@ -1245,6 +1251,8 @@ window.addEventListener('keydown',e=>{
   if (key==='Shift') {
     if (!e.repeat && !slideDirection && onGround() && player.vy>=0) {
       player.vy=-T.jumpSpeed;
+      jumpSteerUntil=time+T.jumpSteerWindow;
+      if(!holdingAim()) steerJump(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
       caveAudio.play('jump');
     }
     return;
@@ -1256,6 +1264,7 @@ window.addEventListener('keydown',e=>{
     const direction=key==='ArrowLeft'?-1:1;
     if(holdingAim()) face(direction);
     else if(rope) requestPump(direction);
+    else steerJump(direction);
   }
 });
 window.addEventListener('keyup',e=>{
