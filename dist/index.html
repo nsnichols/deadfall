@@ -9,11 +9,11 @@
 <canvas id="cave" width="800" height="450" aria-label="Side-scrolling Deadfall cavern"></canvas>
 <header><div><strong>DEADFALL</strong><small> CAVERN RUNNER</small></div><div class="stats"><span id="rope">READY</span><b id="distance">0 m</b><button id="scores">Scores</button></div></header>
 <section id="panel" aria-labelledby="title">
-<div class="card"><p class="kicker">CAVERN RUNNER</p><h1 id="title">DEADFALL</h1><p id="message">Fire from the ledge, then walk off to swing across the abyss.</p>
+<div class="card"><p class="kicker">CAVERN RUNNER</p><h1 id="title">DEADFALL</h1><p id="message">Fire from the ledge, then reel in to swing across the abyss.</p>
 <form id="launch"><label for="seed">Cave seed</label><div class="seed"><input id="seed" maxlength="40" required value="IRON-87"><button id="shuffle" type="button">New seed</button></div><button class="primary" id="play">Start run</button></form>
 <ol id="board" hidden></ol><button id="back" hidden>Back</button></div>
 </section>
-<footer><span><kbd>SPACE</kbd> Shoot / release</span><span>Ground <kbd>↑ ↓</kbd> Aim <kbd>← →</kbd> Walk</span><span>Free air <kbd>↑ ↓</kbd> Aim <kbd>← →</kbd> Turn</span><span>Swing <kbd>↑ ↓</kbd> Reel <kbd>← →</kbd> Lean to pump</span><span><kbd>SHIFT</kbd> Aim override</span><span><kbd>ESC</kbd> Pause</span></footer>
+<footer><span><kbd>SPACE</kbd> Shoot / release</span><span>Unattached on ground <kbd>↑ ↓</kbd> Aim <kbd>← →</kbd> Walk</span><span>Free air <kbd>↑ ↓</kbd> Aim <kbd>← →</kbd> Turn</span><span>Attached <kbd>↑ ↓</kbd> Reel <kbd>← →</kbd> Lean to pump</span><span><kbd>SHIFT</kbd> Aim override</span><span><kbd>ESC</kbd> Pause</span></footer>
 </main>
 <script defer src="tuning.js"></script><script defer src="game.js"></script>
 </body>

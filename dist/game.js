@@ -112,8 +112,8 @@ function onGround() {
   const floor=rock(player.x,true);
   return floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
 }
-function aimingControls(grounded) {
-  return grounded || !rope || keys.has('Shift');
+function aimingControls() {
+  return !rope || keys.has('Shift');
 }
 function constrainRope(dt, aiming) {
   if (!rope) return;
@@ -218,7 +218,7 @@ function requestPump(leanInput) {
 function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   const grounded=onGround();
-  const aiming=aimingControls(grounded);
+  const aiming=aimingControls();
   const leanTarget=!aiming && time<leanUntil ? leanDirection : 0;
   lean=mix(lean,leanTarget,1-Math.exp(-T.pumpPoseResponse*dt));
   const horizontal=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
@@ -227,7 +227,7 @@ function step(dt) {
     aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
     if(horizontal) facing=horizontal;
   }
-  if (grounded && player.vy>=0) {
+  if (grounded && !rope && player.vy>=0) {
     player.vx=keys.has('Shift') ? 0 : horizontal*T.walkSpeed;
   }
   const oldX=player.x, oldY=player.y;
@@ -252,7 +252,7 @@ function step(dt) {
     } else {
       player.y=floor-FEET_OFFSET;
       player.vy=player.vy>18?-player.vy*.13:Math.min(0,player.vy);
-      if (!grounded) player.vx*=Math.exp(-3*dt);
+      if (!grounded || rope) player.vx*=Math.exp(-3*dt);
     }
   }
   if (bufferedPump && time>bufferedPump.expires) bufferedPump=null;
@@ -534,7 +534,7 @@ function render(t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
-  if(aimingControls(onGround())) {
+  if(aimingControls()) {
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*37,ty=y+dy*37;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
@@ -561,7 +561,7 @@ function show(next) {
   $('scores').hidden=next==='scores';
   $('title').textContent={title:'DEADFALL',ended:'RUN OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
   $('message').textContent={
-    title:'Fire from the ledge, then walk off to swing across the abyss.',
+    title:'Fire from the ledge, then reel in to swing across the abyss.',
     ended:`You reached ${score()} m in cave ${seed}.`,
     pause:`Cave ${seed} · ${score()} m`,
     scores:records.length?'Best distances on this browser.':'No completed runs yet.'
@@ -601,7 +601,7 @@ window.addEventListener('keydown',e=>{
   if(key===' ') fire();
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
-    if(e.shiftKey || aimingControls(onGround())) facing=direction;
+    if(e.shiftKey || aimingControls()) facing=direction;
     else requestPump(direction);
   }
 });
