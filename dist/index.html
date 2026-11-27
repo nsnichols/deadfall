@@ -9,9 +9,9 @@
 <canvas id="cave" width="800" height="450" aria-label="Side-scrolling Deadfall cavern"></canvas>
 <header><div><strong>DEADFALL</strong><small> CAVE SURVEY</small></div><div class="stats"><span id="rope">READY</span><b id="distance">0 m</b><button id="mute" type="button" aria-pressed="false">Enable sound</button><button id="scores">Scores</button></div><div id="trip" hidden><label for="trip-bar">Hallucination</label><progress id="trip-bar" value="0"></progress></div></header>
 <section id="panel" data-screen="title" aria-labelledby="title">
-<div class="card"><h1 id="title" class="screen-reader-text">DEADFALL</h1><canvas id="splash-title" aria-hidden="true"></canvas><p id="subtitle">One rope. No way back.</p><p id="message">Fire from the ledge, then reel in to swing across the abyss.</p>
+<div class="card"><h1 id="title" class="screen-reader-text">DEADFALL</h1><canvas id="splash-title" aria-hidden="true"></canvas><div class="menu-content"><p id="subtitle">One rope. No way back.</p><p id="message">Fire from the ledge, then reel in to swing across the abyss.</p>
 <form id="launch"><label for="seed">Cave seed</label><div class="seed"><input id="seed" maxlength="40" required value="IRON-87"><button id="shuffle" type="button">New seed</button></div><button class="primary" id="play">Start run</button></form>
-<ol id="board" hidden></ol><button id="back" hidden>Back</button></div>
+<ol id="board" hidden></ol><button id="back" hidden>Back</button></div></div>
 </section>
 <footer><span>Tap <kbd>SPACE</kbd> Shoot / release</span><span>Hold <kbd>SPACE</kbd> + arrows to aim / turn</span><span>Unattached on ground <kbd>← →</kbd> Walk</span><span>Attached <kbd>↑ ↓</kbd> Reel <kbd>← →</kbd> Pump</span><span><kbd>SHIFT</kbd> Jump</span><span><kbd>ESC</kbd> Pause</span></footer>
 </main>

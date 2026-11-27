@@ -104,7 +104,8 @@ def build():
     cmap += pack(f">{segments}H", *((i+1-code)&65535 for i, code in enumerate(codes[:-1])), 1)
     cmap += bytes(2*segments)
 
-    names = {1:"Deadfall Pixel", 2:"Regular", 4:"Deadfall Pixel Regular", 6:"DeadfallPixel-Regular"}
+    names = {1:"Deadfall Pixel", 2:"Regular", 3:"DeadfallPixel-Regular:1.0",
+             4:"Deadfall Pixel Regular", 5:"Version 1.0", 6:"DeadfallPixel-Regular"}
     name_records = b""
     name_data = b""
     for key, value in names.items():

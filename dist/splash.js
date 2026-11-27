@@ -4,14 +4,14 @@ function drawSplash(t) {
   const playCamera=camera;
   camera=START_X-158;
   try {
-    const worldX=START_X-75;
-    const x=worldX-camera, y=rock(START_X-14,true)-42*3;
+    const x=82, floor=H-116, y=floor-42*3;
     const lamp={
-      x:x+69,y:y+24,angle:.20+Math.sin(t*.9)*.08,
+      x:x+81,y:y+20,angle:-.19+Math.sin(t*.9)*.07,
       output:.96,reach:680
     };
     backdrop(t);
     const mushrooms=terrain(t);
+    paintSplashLedge(floor);
     foreground(t);
     drawCaveLighting(lamp,mushrooms,riverGlow(t),roofShafts(),t);
 
@@ -28,29 +28,43 @@ function drawSplash(t) {
   }
 }
 
+function paintSplashLedge(floor) {
+  for(let x=0;x<251;x+=3) {
+    const outer=x<72 ? -(72-x)*.21 : x>193 ? (x-193)*.59 : 0;
+    const y=floor+Math.round(outer)+(x<72 || x>193?Math.floor(Math.sin(x*.17)*3):0);
+    fill('#111824',x,y,3,H-y);
+    fill('#45424c',x,y,3,3);
+    fill('#302d38',x,y+3,3,7);
+    const joint=y+15+Math.floor(x*.15)+Math.round(Math.sin(x*.16)*2);
+    fill('#252936',x,joint,3,2);
+    if(x%21===0) fill('#413e48',x,joint+2,3,6);
+  }
+}
+
 const portraitPalette={
   o:'#111622',h:'#5c4132',H:'#c38b49',L:'#f1c57d',
   a:'#a4614c',A:'#de9a70',W:'#f8c18d',
   v:'#203b46',V:'#39697a',T:'#659ba0',
-  r:'#7c3c47',R:'#bc5b55',b:'#293043',B:'#4d5963',m:'#a1a294'
+  r:'#7c3c47',R:'#bc5b55',b:'#293043',B:'#4d5963',m:'#a1a294',
+  g:'#23354c',G:'#598394',q:'#b8e1db'
 };
 const splashSurveyor=[
-  '...........ooooooo...............',
-  '.........oohHLLLHhoo.............',
-  '........ohHLLLLLHHhho............',
-  '.......ohHHLHHHHHHHho............',
-  '......ohHHHHHHhHHHHHho...........',
-  '......ohHHHHHHHHHHHHHhoo.........',
-  '......oohhhHHHHHHHHHHHHo.........',
-  '.......ooohhhhhhHHHHHhhoo........',
-  '........ovBmmmbbbbbbbbbo.........',
-  '........ovBBBooTommmmmmo.........',
-  '........ovBBBoooBTTTmmoo.........',
-  '.........oaAAbbTaaAAaao..........',
-  '.........oaAAaAAaAWAAao..........',
-  '..........oaAAaAAAaAao...........',
-  '......oooooaAAaaAAaao............',
-  '.....obBBVoooaaaAaooo............',
+  '..........ooooooooo..............',
+  '........ooLLLLLLLLLoo............',
+  '......ooLLLHHHHHHHHHoo...........',
+  '.....oLLHHHHHHHHHHHHHho..........',
+  '.....oLHHHHHHHHHHHHHHHho.........',
+  '....ooHHHHHHHHHHHHHHHhhhoo.......',
+  '....ohhhhhhhhhhhhhhhhhhhHooo.....',
+  '.....ooooooBBBBBBBBBBoooooo......',
+  '.......oaaoogggggggggoaaaao......',
+  '.......oaaooGGGggggggoaaaoo......',
+  '.......oaaaooqqGGgggooAAAAo......',
+  '........oAAAAoooooooAAAAAAao.....',
+  '........oAAAAAAAAAAAAAWWAo......',
+  '.........oAAAAaAAAAAAAaaooo......',
+  '......oooooAAaaaAAAAaaoo.........',
+  '.....obBBVooaaaAAAAaooo..........',
   '....obVVVVoVroooooVVoo...........',
   '....obTVVVoVRoVTVTTTVVoo.........',
   '....obVTVVoVRVVTTTTTVVVo.........',
@@ -87,17 +101,37 @@ function paintSplashSurveyor(x,y,t) {
       if(portraitPalette[pixel]) fill(portraitPalette[pixel],col,row,1,1);
     }
   }
-  fill('#d29351',21,6,4,5);
-  fill('#fff1ba',23,7,3,2);
-  fill('#ffe0a3',24,9,2,1);
+  fill('#473441',24,4,5,5);
+  fill('#d29351',25,5,4,3);
+  fill('#fff1ba',27,6,3,2);
+  fill('#e6c284',25,8,4,1);
   const angle=-.13;
   drawLauncher(24,21,angle);
   const muzzleX=24+Math.cos(angle)*17, muzzleY=21+Math.sin(angle)*17;
-  drawClaw(muzzleX+3,muzzleY,angle,2);
+  paintReadyClaw(muzzleX,muzzleY);
   fill('#76898a',27,22,3,2);
   fill('#b7c1af',29,22,1,1);
   fill(Math.sin(t*2)>.55?'#ffdf9f':'#cc8b54',38,18,1,1);
   ctx.restore();
+}
+
+function paintReadyClaw(x,y) {
+  fill('#262b38',x-3,y-3,10,7);
+  fill('#64737b',x-2,y-2,7,5);
+  fill('#d3a268',x-1,y-2,2,5);
+  const fingers=[
+    [3,2,4],[4,3,5],[6,4,5],[8,6,5],[10,8,5],
+    [12,9,5],[14,9,4],[16,8,4],[18,7,3],[19,5,2]
+  ];
+  for(const side of [-1,1]) {
+    for(const [reach,spread,thickness] of fingers) {
+      const edge=side<0 ? y-spread-thickness+1 : y+spread;
+      fill('#29303b',x+reach,edge-1,2,thickness+2);
+      fill('#758891',x+reach,edge,2,thickness);
+      fill('#d0d4cb',x+reach,side<0?edge:edge+thickness-1,2,1);
+    }
+    fill('#e2d8b7',x+20,y+side*5,1,2);
+  }
 }
 
 // Each bit is a block of granite. Beveled edges and flecks stay on the pixel grid.
