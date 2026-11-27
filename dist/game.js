@@ -29,10 +29,14 @@ let soundClock, slideDirection, slickContact, jumpSteerUntil;
 let worldTime, hallucinationUntil, pickedMushrooms;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let nextSplashTheme, nextSplashDrip;
-let records = [];
+let records = [], lastRun;
 try {
   const saved = JSON.parse(localStorage.getItem('deadfall-scores'));
-  if (Array.isArray(saved)) records = saved;
+  if (Array.isArray(saved)) {
+    records=saved.filter(run=>typeof run?.seed==='string' && Number.isFinite(run.distance))
+      .map(run=>({...run,bonus:run.bonus??0,points:run.points??run.distance}))
+      .sort(compareRuns).slice(0,10);
+  }
 } catch {}
 
 function hashSeed(s) {
@@ -1450,12 +1454,21 @@ function render(t,sceneryTime=t) {
   return waterfalls;
 }
 function score() {return Math.floor((peak-START_X)/10);}
+function compareRuns(a,b) {
+  return b.points-a.points || b.distance-a.distance;
+}
+function scoreRun(distance,elapsed) {
+  const average=elapsed>0 ? distance/elapsed : 0;
+  const bonus=Math.floor(distance*T.maxSpeedBonus*clamp(average/T.fullBonusSpeed,0,1));
+  return {distance,bonus,points:distance+bonus};
+}
 function finish() {
   deathEndsAt=performance.now()+T.deathScreenMs;
   caveAudio.play('terror');
   caveAudio.play('splash',0,1,T.deathSplashMs/1000);
-  records.push({seed,distance:score()});
-  records.sort((a,b)=>b.distance-a.distance);
+  lastRun={seed,...scoreRun(score(),time)};
+  records.push(lastRun);
+  records.sort(compareRuns);
   records=records.slice(0,10);
   try {localStorage.setItem('deadfall-scores',JSON.stringify(records));} catch {}
   show('dying');
@@ -1479,10 +1492,11 @@ function show(next) {
   if(heading) drawSplashTitle($('splash-title'),heading);
   $('subtitle').hidden=next!=='title';
   const message=$('message');
+  const result=lastRun??{seed,...scoreRun(score(),time)};
   message.textContent={
-    ended:`You reached ${score()} m in cave ${seed}.`,
+    ended:`${result.points} pts\n${result.distance} m + ${result.bonus} speed bonus\nCave ${result.seed}`,
     pause:`Cave ${seed} · ${score()} m`,
-    scores:records.length?'Best distances on this browser.':'No completed runs yet.'
+    scores:records.length?'Top scores on this browser.':'No completed runs yet.'
   }[next]||'';
   message.hidden=!message.textContent;
   const play=$('play');
@@ -1493,9 +1507,9 @@ function show(next) {
     play.focus({preventScroll:true});
   }
   if(next==='scores') {
-    $('board').replaceChildren(...records.map(({seed,distance})=>{
+    $('board').replaceChildren(...records.map(({seed,distance,bonus,points})=>{
       const li=document.createElement('li');
-      li.textContent=`${distance} m · ${seed}`;
+      li.textContent=`${points} pts · ${distance} m + ${bonus} bonus · ${seed}`;
       return li;
     }));
   }

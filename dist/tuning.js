@@ -1,6 +1,8 @@
 // Distances are in world pixels and rates are per second.
 const TUNING = Object.freeze({
   gravity: 440,
+  maxSpeedBonus: .5,
+  fullBonusSpeed: 24, // meters per second
   reelIn: 155,
   reelOut: 175,
   minimumLine: 28,

@@ -11,6 +11,7 @@ p{line-height:1.5}.seed{display:flex;gap:8px;margin:5px 0 12px}input,button{font
 #splash-title{display:block;width:min(100%,530px);height:auto;margin:-2px 0 4px -5px;image-rendering:pixelated}
 #subtitle{font-size:27px;line-height:1.2;color:#f7dab1;margin:0;text-align:center;text-wrap:balance}
 #message{color:#e4dacc;font-size:18px;line-height:1.5;overflow-wrap:anywhere;margin:.4em 0 1em}
+#panel[data-screen="ended"] #message{white-space:pre-line}
 #panel[data-screen="title"],#panel[data-screen="ended"]{background:linear-gradient(90deg,transparent 16%,#0e111848 54%,#0a0e18a3)}
 [data-screen="title"] #cave,[data-screen="ended"] #cave{object-fit:cover;object-position:24% center}
 #panel[data-screen="ended"] .card{background:linear-gradient(135deg,#232128c9,#121621f2 74%);border-color:#876a50}
