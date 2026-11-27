@@ -583,3 +583,27 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt e54c657da8af0ca8734a250134b260503c7dc2a1a51aacd51ee0f04f792787f2 -->
 
 > cool, we're good
+
+## Prompt 94
+
+<!-- codex-prompt eb89f315c8593023ebe619291c8ab715b3a7b7afbfce0811c27af808e469a515 -->
+
+> why can't you write to git?
+
+## Prompt 95
+
+<!-- codex-prompt 42c4cedb99d46676d4c81d3aaf9d949e65e66ae4108634049a52238fc07ae08e -->
+
+> oh.. can we just do a rebase/force push type thing?
+
+## Prompt 96
+
+<!-- codex-prompt a8356dcf0cf1db5f5049efcb21f575fd4941d0833b2c2d86d7c07954aaacd82f -->
+
+> ok, do that
+
+## Prompt 97
+
+<!-- codex-prompt 3be6b515c9603f406b188b59cdce2a99e5e469098b636524c4e0129c72f4d572 -->
+
+> ok, I ran all those commands myself
