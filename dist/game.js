@@ -516,36 +516,62 @@ function backdrop(t) {
   return waterfalls;
 }
 const mushroomColors = [
-  {cap:'#42aa84',gills:'#254b57',glow:'159,255,198'},
-  {cap:'#638bc5',gills:'#32375e',glow:'147,222,255'},
-  {cap:'#aa5ab5',gills:'#4d355f',glow:'248,171,255'},
-  {cap:'#bb745e',gills:'#5b374d',glow:'255,200,129'},
-  {cap:'#859e58',gills:'#464d3a',glow:'229,255,152'}
+  {cap:'#478f54',gills:'#294735',glow:'170,255,147'},
+  {cap:'#bb7450',gills:'#5b3e38',glow:'255,193,111'}
 ];
-function growMushroom(world,floor,t,r) {
+const SHELF_MUSHROOM_GRADE = Math.tan(80*Math.PI/180);
+
+function growStalkMushroom(world,floor,t,r) {
   const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
-  const shelf=r()<.36;
-  const width=(shelf?8:4)+Math.floor(r()*13);
+  const width=5+Math.floor(r()*8);
   const phase=r()*Math.PI*2;
   const x=world-camera;
   const glow=.52+.19*Math.sin(t*2.2+phase);
-  if(shelf) {
-    const left=rock(world-3,true),right=rock(world+3,true);
-    const side=left===right ? (r()<.5?-1:1) : Math.sign(right-left);
+  const height=6+Math.floor(r()*12);
+  const stemWidth=1+Math.floor(r()*3);
+  const bend=Math.round(Math.sin(t*2+phase)*height/11);
+  const y=floor-height;
+  const stem={x,y,width:stemWidth,height,bend};
+  return {kind:'stalk',color,glow,stem,caps:[{x:x+bend,y,width,depth:2+Math.floor(r()*3)}]};
+}
+function growShelfMushrooms(index,floor,t) {
+  const mushrooms=[];
+  const r=random(index+0x49ccd);
+  for(let j=0;j<floor.length-1;j++) {
+    const left=floor[j],right=floor[j+1];
+    const high=Math.min(left,right), low=Math.max(left,right);
+    if(high>=LAST_SOLID_LEDGE) continue;
+    const grade=(right-left)/32;
+    const side=Math.sign(grade);
+    const steepLength=Math.min(low,LAST_SOLID_LEDGE)-high;
+    const faceX=index*CELL+j*32;
+    let wallX,wallY,run;
+    if(Math.abs(grade)+1e-8>=SHELF_MUSHROOM_GRADE && steepLength>=32) {
+      wallY=high+10+r()*(steepLength-29);
+      wallX=faceX+(wallY-left)/grade;
+      run=1/grade;
+    } else if(low>=LAST_SOLID_LEDGE) {
+      // The drawn ledge ends in a vertical face where the floor drops into the abyss.
+      wallX=faceX+(LAST_SOLID_LEDGE-left)/grade;
+      wallY=LAST_SOLID_LEDGE+4+Math.floor(r()*16);
+      run=0;
+    } else continue;
+    if(r()>.67) continue;
+
+    const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
+    const glow=.53+.15*Math.sin(t*2.2+r()*Math.PI*2);
+    const width=8+Math.floor(r()*9);
     const tiers=2+Math.floor(r()*2);
+    const spacing=3+Math.floor(r()*3);
     const caps=[];
     for(let i=0;i<tiers;i++) {
       const breadth=width-2*i;
-      caps.push({x:x+side*(breadth*.35+i),y:floor-3-4*i,width:breadth,depth:2+i%2});
+      const x=wallX-camera+i*spacing*run+side*(breadth/2-2);
+      caps.push({x,y:wallY+i*spacing,width:breadth,depth:2+Math.floor(r()*3)});
     }
-    return {kind:'shelf',color,glow,caps};
+    mushrooms.push({kind:'shelf',color,glow,caps});
   }
-  const height=4+Math.floor(r()*17);
-  const stemWidth=1+Math.floor(r()*3);
-  const bend=Math.round(Math.sin(t*2+phase)*height/10);
-  const y=floor-height;
-  const stem={x,y,width:stemWidth,height,bend};
-  return {kind:'stalk',color,glow,stem,caps:[{x:x+bend,y,width,depth:2+Math.floor(r()*4)}]};
+  return mushrooms;
 }
 function paintMushroom(mushroom) {
   const {color,glow,stem,caps}=mushroom;
@@ -580,7 +606,8 @@ function terrain(t) {
     }
   }
   for(let i=start;i<=end;i++) {
-    const {decor,slicks}=chunk(i);
+    const {decor,slicks,floor:floorProfile}=chunk(i);
+    mushrooms.push(...growShelfMushrooms(i,floorProfile,t));
     for(const {start,end} of slicks) {
       for(let world=start;world<end;world+=2) {
         const x=world-camera,y=rock(world,true);
@@ -605,8 +632,10 @@ function terrain(t) {
         const y=roof+((t*(32+40*b)+offset)%255);
         if(floor>=LAST_SOLID_LEDGE || y<floor-3) fill('#71b4ba',x,y,1,4);
       }
-      if(floor<LAST_SOLID_LEDGE && a>.58) {
-        mushrooms.push(growMushroom(world,floor,t,fungusRandom));
+      const segment=Math.floor(offset/32);
+      const slope=Math.abs(floorProfile[segment+1]-floorProfile[segment])/32;
+      if(floor<LAST_SOLID_LEDGE && slope<SHELF_MUSHROOM_GRADE && a>.68) {
+        mushrooms.push(growStalkMushroom(world,floor,t,fungusRandom));
       }
     }
   }

@@ -14,7 +14,7 @@ A seed determines independent sequential cave chunks. The ceiling provides a con
 
 ## Art
 
-A cave surveyor in an amber helmet, teal coveralls and a red climbing harness swings against charcoal rock, teal underground water and warm mineral glints. An animated headlamp lights a moving cone through the darkness, and bioluminescent mushrooms glow along the ledges in seeded colors and sizes, with both stalks and layered shelves. Patches of glowing water and occasional shafts of daylight vary with the seed. The canvas renders in low resolution with crisp pixels. Independent parallax layers animate drips, rivers and waterfalls. Foreground rock frames the view, and mushrooms and metal veins decorate traversable terrain. Precious metals are scenery for this release.
+A cave surveyor in an amber helmet, teal coveralls and a red climbing harness swings against charcoal rock, teal underground water and warm mineral glints. An animated headlamp lights a moving cone through the darkness, and Green and orange bioluminescent mushrooms vary in width and height. Stalks grow on ledges, and layered shelf mushrooms grow on faces at least 80 degrees steep. Patches of glowing water and occasional shafts of daylight vary with the seed. The canvas renders in low resolution with crisp pixels. Independent parallax layers animate drips, rivers and waterfalls. Foreground rock frames the view, and mushrooms and metal veins decorate traversable terrain. Precious metals are scenery for this release.
 
 ## Verification
 
