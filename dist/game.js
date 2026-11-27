@@ -1374,6 +1374,20 @@ function paintHallucination(t,strength) {
   }
   ctx.restore();
 }
+function clipRopeToAir(fromX,toX) {
+  // Match the two-pixel columns used to draw the solid cave walls.
+  const first=Math.max(0,Math.floor((Math.min(fromX,toX)-2)/2)*2);
+  const last=Math.min(W,Math.max(fromX,toX)+2);
+  ctx.beginPath();
+  for(let x=first;x<last;x+=2) {
+    const world=camera+x;
+    const top=Math.max(0,rock(world));
+    const floor=rock(world,true);
+    const bottom=floor<LAST_SOLID_LEDGE ? Math.floor(floor) : H;
+    if(bottom>top) ctx.rect(x,top,Math.min(2,W-x),bottom-top);
+  }
+  ctx.clip();
+}
 function render(t,sceneryTime=t) {
   const strength=clamp(hallucinationUntil-time,0,1);
   const waterfalls=backdrop(sceneryTime,strength);
@@ -1407,10 +1421,13 @@ function render(t,sceneryTime=t) {
   const muzzleX=mountX+Math.cos(angle)*17, muzzleY=mountY+Math.sin(angle)*17;
   if(hook) {
     const color=rope?.taut?'#ffd18d':rope?'#dbc2ac':'#fff2cd';
+    ctx.save();
+    clipRopeToAir(muzzleX,hx);
     if(sag>1) {
       ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(muzzleX,muzzleY);
       ctx.quadraticCurveTo(bendX,bendY,hx,hy);ctx.stroke();
     } else if (rope || shot.distance>=17) line(color,muzzleX,muzzleY,hx,hy);
+    ctx.restore();
     if(rope) {
       const age=Math.max(0,time-rope.attachedAt);
       drawClaw(hx,hy,rope.clawAngle,2+Math.max(0,1-age/.09)*5);
