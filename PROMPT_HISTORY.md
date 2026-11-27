@@ -751,3 +751,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt d87bd9ea9b859bbdffbe8d89163f3b935c196b9c942886556c96b810b968d3d0 -->
 
 > push
+
+## Prompt 122
+
+<!-- codex-prompt 3e87287da5d02a65c06ec4615edb75052a6288ee05e23a1fd576961e6bfd3904 -->
+
+> the bonus should still be labeled as speed bonush in the score. Also, share score is being clipped. Make game over a little shorter and remove the cave seed label to make the game over box fit better
