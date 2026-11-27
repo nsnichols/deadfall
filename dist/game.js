@@ -569,6 +569,26 @@ function spire(offset,center,width) {
   const slope=Math.max(0,1-Math.abs(offset-center)/width);
   return slope*slope;
 }
+function paintJellyfish(x,y,t,phase,size) {
+  const pulse=(1+Math.sin(t*2.15+phase))/2;
+  const radius=Math.round(size*(.78+pulse*.23));
+  const depth=Math.round(size*.62+(1-pulse)*3);
+  for(let row=-depth;row<=0;row++) {
+    const curve=1+(row/depth)*.94;
+    const half=Math.max(1,Math.round(Math.sqrt(curve)*radius));
+    fill(row< -depth+2?'#a3b9c7':'#69869c',x-half,y+row,half*2,1);
+    if(row>-depth+2 && row<-1) fill('#899bb4',x-half+2,y+row,Math.max(1,half),1);
+  }
+  fill('#cadbd0',x-radius+2,y,radius*2-3,2);
+  for(let thread=-2;thread<=2;thread++) {
+    const length=size+9-Math.abs(thread)*3;
+    for(let row=1;row<=length;row++) {
+      const drift=Math.sin(t*1.7+phase+row*.34+thread*.85)*(2+row*.14);
+      const root=x+thread*radius*.31+drift;
+      fill(row<5?'#aecbbd':'#8499b6',root,y+row,thread===0?2:1,1);
+    }
+  }
+}
 function apparitions(t,strength,layer,scroll) {
   if(!strength || layer===2) return;
   const spacing=layer===0?650:495;
@@ -614,16 +634,10 @@ function apparitions(t,strength,layer,scroll) {
       fill('#c5dca9',48,head-2,3,4);
       fill('#ecd6a6',54,head,2,3);
     } else {
-      // Umbrellas heel over as their stems trail upward like loose strings.
-      for(let j=0;j<5;j++) {
-        const px=j*20-42;
-        const bob=Math.round(Math.sin(t*1.4+j*.78+phase)*12);
-        fill('#82928e',px-6,bob,14,3);
-        fill(j%2?'#8c728a':'#708298',px-10,bob+3,21,5);
-        fill('#b7b69f',px-7,bob+7,16,2);
-        const drift=Math.round(Math.sin(t*1.3+j)*9);
-        line('#ad9daf',px,bob+7,px+drift,bob+22+j%3*4);
-        fill('#d1c69e',px+drift,bob+22+j%3*4,2,2);
+      for(let j=0;j<3;j++) {
+        const drift=Math.sin(t*.86+j+phase)*9;
+        const rise=Math.sin(t*1.35+j*.9+phase)*13;
+        paintJellyfish(j*34-33+drift,rise,t,phase+j*1.2,11+j%2*5);
       }
     }
     ctx.restore();
@@ -1258,30 +1272,40 @@ const batWing = [
   [4,-2,7],[6,-4,8],[8,-6,6],[10,-7,5],
   [12,-7,6],[14,-6,3],[16,-5,2]
 ];
-function paintBat(x,y,t,phase,strength=0) {
+function paintBat(x,y,t,phase,strength=0,rim=false) {
   const beat=Math.sin(t*19+phase);
   for(const side of [-1,1]) {
     for(const [span,edge,depth] of batWing) {
       const flex=Math.round(beat*span*.48);
       const wx=x+(side<0?-span-1:span);
       const wy=y+edge+flex;
-      fill('#28172e',wx,wy,2,depth+2);
-      fill('#704155',wx,wy+1,2,Math.max(1,depth-1));
-      if(span%4===0) fill('#a15a67',wx,wy,2,1);
+      if(rim) {
+        fill('#bf8694',wx,wy,2,1);
+        if(span===10 || span===16) fill('#b89496',wx,wy-1,1,2);
+      } else {
+        fill('#28172e',wx,wy,2,depth+2);
+        fill('#673349',wx,wy+1,2,Math.max(1,depth-1));
+        if(span%4===0) fill('#a15a67',wx,wy,2,1);
+      }
     }
   }
-  fill('#301e35',x-5,y-3,11,8);
-  fill('#764355',x-3,y-4,7,7);
-  fill('#995263',x-4,y-7,2,5);
-  fill('#995263',x+3,y-7,2,5);
-  fill('#412539',x-2,y+1,5,3);
-  const fang=2+Math.round(strength*3);
-  fill('#dbb391',x-2,y+2,1,fang);
-  fill('#dbb391',x+2,y+2,1,fang);
-  if(strength>.1) {
-    fill('#6c2a54',x-5,y-8,2,4);
-    fill('#6c2a54',x+4,y-8,2,4);
+  const fang=3+Math.round(strength*3);
+  if(!rim) {
+    fill('#2d192d',x-5,y-4,11,10);
+    fill('#774053',x-4,y-4,9,7);
+    fill('#864c5a',x-3,y+2,7,4);
+    fill('#321b30',x-3,y+3,7,2);
   }
+  for(const side of [-1,1]) {
+    const ear=x+(side<0?-6:5);
+    fill(rim?'#b7788b':'#995263',ear,y-9,2,5);
+    fill(rim?'#ba8495':'#744157',ear-side,y-7,2,4);
+    fill('#ed4b57',x+side*3,y-2,2,1);
+    fill('#ffd39c',x+side*3,y-2,1,1);
+    fill('#f1d2a2',x+side*2,y+4,1,fang);
+  }
+  fill('#ad6e75',x-1,y+1,3,2);
+  fill('#623046',x-1,y+2,3,1);
 }
 function paintHallucination(t,strength) {
   if(!strength) return;
@@ -1302,7 +1326,7 @@ function render(t,sceneryTime=t) {
   const mushrooms=terrain(sceneryTime,strength);
   const lamp=helmetLamp(t);
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
-  const batEyes=[];
+  const nearBats=[];
   for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
     const [world,y]=batPosition(b,sceneryTime),x=world-camera;
     if(solid(world,y)) continue;
@@ -1312,18 +1336,19 @@ function render(t,sceneryTime=t) {
     ctx.scale(scale,scale);
     paintBat(0,0,sceneryTime,b[2],strength);
     ctx.restore();
-    batEyes.push([x,y,Math.hypot(world-player.x,y-player.y),scale]);
+    const distance=Math.hypot(world-player.x,y-player.y);
+    if(distance<320) nearBats.push({x,y,distance,scale,phase:b[2]});
   }
   foreground(sceneryTime,strength);
   drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength);
   paintHallucination(sceneryTime,strength);
-  for(const [x,y,distance,scale] of batEyes) {
-    if(distance>300) continue;
-    const glow=clamp(1-distance/360,.2,1);
-    fill(`rgba(241,76,83,${glow})`,x-3*scale,y-2*scale,2*scale,scale);
-    fill(`rgba(241,76,83,${glow})`,x+2*scale,y-2*scale,2*scale,scale);
-    fill(`rgba(255,203,153,${glow})`,x-2*scale,y-scale,scale,scale);
-    fill(`rgba(255,203,153,${glow})`,x+2*scale,y-scale,scale,scale);
+  for(const {x,y,distance,scale,phase} of nearBats) {
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    ctx.scale(scale,scale);
+    ctx.globalAlpha=.72*Math.pow(1-distance/320,.58);
+    paintBat(0,0,sceneryTime,phase,strength,true);
+    ctx.restore();
   }
   if(cutFlash) {
     const age=worldTime-cutFlash.at;
