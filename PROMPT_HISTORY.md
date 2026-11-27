@@ -799,3 +799,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 60df15d68637e65a1f0e90fd37b1a84fe2f6b944d74feb2c7ad773aafab286f1 -->
 
 > one final thing. walking up a slope on guano should be impossible. the character can only slide downhill once the slope is over 6% in the direction he is trying to move
+
+## Prompt 130
+
+<!-- codex-prompt 564c93c22bd1d157b23034df286d964105b694c777ee4cd4d22a71de68f326b9 -->
+
+> push when you're done
