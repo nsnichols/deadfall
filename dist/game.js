@@ -12,7 +12,7 @@ const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
 const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
 const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
-const BAT_SWAY = 95;
+const BAT_SWAY = 76, BAT_BOB = 34;
 const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
 const MAX_WALK_GRADE = Math.tan(T.maxWalkSlopeDegrees*Math.PI/180);
 const keys = new Set();
@@ -52,10 +52,15 @@ function chunk(i) {
   const floor = shelf ? [480, 475, 380-r()*48, 322-r()*27, 344-r()*53, 302-r()*24, 352-r()*42, 470, 480] : Array(9).fill(480);
   if (i===0) floor.splice(0,floor.length,480,194,194,194,480,480,480,480,480);
   const bats = [];
-  if (i*CELL >= T.batStart) {
+  const quietChunk = (i+(hash>>>0)%4)%4===0;
+  if (i*CELL >= T.batStart && !quietChunk) {
+    const batRandom=random(i+0x47d);
     const density = clamp((i*CELL-T.batStart)/T.batRamp,0,1);
-    const count = r() < .64 + density*.33 ? 1 + Number(r() < density*.66) : 0;
-    for (let b=0;b<count;b++) bats.push([i*CELL+65+r()*125, 123+r()*94, r()*6.28]);
+    const count = batRandom() < .64 + density*.33 ? 1 + Number(batRandom() < density*.66) : 0;
+    // Flights stay inside their own chunk and leave room under the ceiling.
+    for (let b=0;b<count;b++) {
+      bats.push([i*CELL+88+batRandom()*80, 202+batRandom()*34, batRandom()*Math.PI*2]);
+    }
   }
   const decor = Array.from({length:22}, () => [r()*CELL, r(), r()]);
   const data = {roof,floor,decor,bats};
@@ -216,7 +221,7 @@ function constrainRope(dt, aiming) {
   }
 }
 function batPosition(b,t) {
-  return [b[0]+BAT_SWAY*Math.sin(t*1.55+b[2]),b[1]+53*Math.sin(t*2.05+b[2]*2)];
+  return [b[0]+BAT_SWAY*Math.sin(t*1.55+b[2]),b[1]+BAT_BOB*Math.sin(t*2.05+b[2]*2)];
 }
 function lineSag() {
   return Math.min(55, Math.max(0,rope.length-Math.hypot(player.x-rope.x,player.y-rope.y))*.6);
@@ -832,12 +837,19 @@ window.addEventListener('keydown',e=>{
     else if(mode==='pause' || mode==='scores') goBack();
     return;
   }
-  if(mode!=='run' || ![' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
+  if(mode!=='run' || ![' ','Shift','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
   e.preventDefault();
   if(!e.repeat) caveAudio.unlock();
   if(key===' ') {
     if(!e.repeat && spacePress===null) {
       spacePress={startedAt:performance.now(),preHeldArrows:new Set(keys),aimed:false};
+    }
+    return;
+  }
+  if (key==='Shift') {
+    if (!e.repeat && onGround() && player.vy>=0) {
+      player.vy=-T.jumpSpeed;
+      caveAudio.play('jump');
     }
     return;
   }
