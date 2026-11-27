@@ -180,11 +180,8 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
 function holdingAim() {
   return spacePress!==null && performance.now()-spacePress.startedAt>=T.aimHoldMs;
 }
-function aimKey(key, heldAim) {
-  return keys.has(key) && (!heldAim || !spacePress.preHeldArrows.has(key));
-}
-function aimingControls() {
-  return holdingAim() || (!rope && onGround());
+function aimKey(key) {
+  return keys.has(key) && !spacePress.preHeldArrows.has(key);
 }
 function constrainRope(dt, aiming) {
   if (!rope) return;
@@ -352,14 +349,13 @@ function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   const grounded=onGround();
   const heldAim=holdingAim();
-  const aiming=heldAim || (!rope && grounded);
-  const leanTarget=!aiming && time<leanUntil ? leanDirection : 0;
+  const leanTarget=!heldAim && time<leanUntil ? leanDirection : 0;
   lean=mix(lean,leanTarget,1-Math.exp(-T.pumpPoseResponse*dt));
   const horizontal=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
-  if (aiming) {
-    const tilt=Number(aimKey('ArrowDown',heldAim))-Number(aimKey('ArrowUp',heldAim));
-    const turn=Number(aimKey('ArrowRight',heldAim))-Number(aimKey('ArrowLeft',heldAim));
-    if (heldAim && (tilt || turn)) spacePress.aimed=true;
+  if (heldAim) {
+    const tilt=Number(aimKey('ArrowDown'))-Number(aimKey('ArrowUp'));
+    const turn=Number(aimKey('ArrowRight'))-Number(aimKey('ArrowLeft'));
+    if (tilt || turn) spacePress.aimed=true;
     const pitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
     if (pitch!==aimPitch && time>=soundClock.aim) {
       caveAudio.play('aim',facing*.12);
@@ -370,6 +366,7 @@ function step(dt) {
   }
   if (grounded && !rope && player.vy>=0) {
     player.vx=heldAim ? 0 : horizontal*T.walkSpeed;
+    if (!heldAim && horizontal) face(horizontal);
   }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
@@ -645,7 +642,7 @@ function helmetLamp(t) {
   const grounded=onGround();
   const shear=grounded ? 0 : lean*.54;
   const offset=4+Math.round(9*shear);
-  const aiming=aimingControls();
+  const aiming=holdingAim();
   const bob=grounded && Math.abs(player.vx)>5 ? Math.sin(player.x*.25)*.08 : Math.sin(t*4)*.025;
   const pitch=aiming || !rope ? aimPitch : -.14+lean*.19;
   const localAngle=pitch+bob;
@@ -753,7 +750,7 @@ function render(t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
-  if(!rope || aimingControls()) {
+  if(!rope || holdingAim()) {
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
@@ -846,10 +843,10 @@ window.addEventListener('keydown',e=>{
   }
   keys.add(key);
   if(e.repeat) return;
-  if(holdingAim() && aimKey(key,true)) spacePress.aimed=true;
+  if(holdingAim() && aimKey(key)) spacePress.aimed=true;
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
-    if(aimingControls()) face(direction);
+    if(holdingAim()) face(direction);
     else if(rope) requestPump(direction);
   }
 });
