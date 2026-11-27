@@ -1159,7 +1159,9 @@ function show(next) {
     pause:`Cave ${seed} · ${score()} m`,
     scores:records.length?'Best distances on this browser.':'No completed runs yet.'
   }[next]||'';
-  $('play').textContent=next==='ended'?'Start another run':'Start run';
+  const play=$('play');
+  play.textContent=next==='ended'?'Start another run':'Start run';
+  if(next==='title' || next==='ended') play.focus({preventScroll:true});
   if(next==='scores') {
     $('board').replaceChildren(...records.map(({seed,distance})=>{
       const li=document.createElement('li');
@@ -1180,6 +1182,7 @@ $('shuffle').onclick=()=>{
   caveAudio.play('menu');
   $('seed').value=crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase();
   reset($('seed').value);
+  $('play').focus({preventScroll:true});
 };
 $('scores').onclick=()=>{
   caveAudio.unlock();previousMode=mode==='run'?'pause':mode;show('scores');
@@ -1244,6 +1247,7 @@ window.addEventListener('keyup',e=>{
 });
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 reset($('seed').value);
+show('title');
 let last=performance.now(), accumulator=0;
 function frame(now) {
   if(mode==='run') {
