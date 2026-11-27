@@ -1040,17 +1040,20 @@ function hero(t, lamp) {
   const sway=Math.round(Math.sin(t*11)*1.5);
   const grounded=onGround();
   const stride=rope ? Math.round(Math.sin(t*8)*clamp(Math.abs(player.vx)/60,0,2)) : sway;
+  const step=slideDirection ? 2 : Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
+  const extension=rope ? Math.round(lean*2) : 0;
+  paintSurveyor(lamp,x,y,1,facing,{grounded,step,stride,extension});
+}
+function paintSurveyor(lamp,x,y,size,direction,{grounded,step=0,stride=0,extension=0}) {
   ctx.save();
   ctx.translate(x,y);
-  ctx.scale(facing,1);
+  ctx.scale(direction*size,size);
   const {shear}=lamp;
   if (grounded) {
     const bootY=FEET_OFFSET-standingBoot.length;
-    const step=slideDirection ? 2 : Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
     sprite(standingBoot,step,bootY);
     sprite(standingBoot,-5-step,bootY);
   } else {
-    const extension=rope ? Math.round(lean*2) : 0;
     sprite(heroBoot,-1-stride,5+extension,shear);
     sprite(heroBoot,-5+stride,6+extension,shear);
   }
@@ -1208,7 +1211,7 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
   const {x,y,angle,output}=lamp;
   lightFade(x,y,58,output*.65);
   for (const [spread,strength] of [[.43,.40],[.34,.69]]) {
-    const reach=272;
+    const reach=lamp.reach ?? 272;
     const left=angle-spread, right=angle+spread;
     lightCtx.save();
     lightCtx.beginPath();
@@ -1535,7 +1538,7 @@ function frame(now) {
   last=now;
   if(mode==='dying' && now>=deathEndsAt) show('ended');
   if(mode==='title' || mode==='ended') {
-    drawSplash(ctx,now/1000,mode==='ended');
+    drawSplash(now/1000);
     caveAudio.setWaterfall(0);
   } else {
     updateWaterfallAudio(render(time,worldTime));
