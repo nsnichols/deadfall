@@ -23,6 +23,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let soundClock, slideDirection, slickContact, jumpSteerUntil;
+let worldTime, hallucinationUntil, pickedMushrooms;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let records = [];
 try {
@@ -83,6 +84,14 @@ function chunk(i) {
     depth:255+openingRandom()*102
   } : null;
   const data = {roof,floor,decor,bats,slicks,opening};
+  if(bats.length && i*CELL>=T.batStart+T.batRamp*.35) {
+    const stalks=data.mushroomStalks=stalkPatches(i,floor);
+    const red=stalks.find(mushroom=>mushroom.color===redMushroom);
+    if(red) {
+      const position=i*CELL+clamp(red.world-i*CELL+24,100,168);
+      bats.push([position,224,bats[0][2]+Math.PI]);
+    }
+  }
   chunks.set(i,data);
   return data;
 }
@@ -109,6 +118,8 @@ function reset(value) {
   slideDirection=0;
   slickContact=null;
   jumpSteerUntil=0;
+  worldTime=hallucinationUntil=0;
+  pickedMushrooms=new Set();
   soundClock={drip:.75,waterDrip:0,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
@@ -292,11 +303,11 @@ function checkBatCuts() {
   const end=Math.floor((Math.max(rope.x,player.x)+margin)/CELL);
   for(let i=start;i<=end;i++) {
     for(const bat of chunk(i).bats) {
-      const [x,y]=batPosition(bat,time);
+      const [x,y]=batPosition(bat,worldTime);
       if(!solid(x,y) && batCuts(x,y)) {
         rope=null;
         bufferedPump=null;
-        cutFlash={x,y,at:time};
+        cutFlash={x,y,at:worldTime};
         caveAudio.play('cut',(x-player.x)/320);
         setLineEvent('BAT CUT LINE');
         return;
@@ -373,17 +384,17 @@ function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
     caveAudio.play(rope.length<previousLength?'reelIn':'reelOut');
     soundClock.reel=time+.095;
   }
-  if (time>=soundClock.drip) {
+  if (worldTime>=soundClock.drip) {
     caveAudio.play('drip',Math.random()*1.6-.8,.65+Math.random()*.35);
-    soundClock.drip=time+.95+Math.random()*2.25;
+    soundClock.drip=worldTime+.95+Math.random()*2.25;
   }
-  if (time>=soundClock.rockfall) {
+  if (worldTime>=soundClock.rockfall) {
     caveAudio.play('rockfall',Math.random()*1.8-.9,.53+Math.random()*.25);
-    soundClock.rockfall=time+12+Math.random()*19;
+    soundClock.rockfall=worldTime+12+Math.random()*19;
   }
-  if (time<soundClock.bat) return;
+  if (worldTime<soundClock.bat) return;
   const range=300;
-  soundClock.bat=time+.25;
+  soundClock.bat=worldTime+.25;
   let nearest=null;
   let closest=range;
   const margin=range+BAT_SWAY;
@@ -391,7 +402,7 @@ function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
   const end=Math.floor((player.x+margin)/CELL);
   for(let i=start;i<=end;i++) {
     for(const bat of chunk(i).bats) {
-      const [x,y]=batPosition(bat,time);
+      const [x,y]=batPosition(bat,worldTime);
       const distance=Math.hypot(x-player.x,y-player.y);
       if(distance<closest && !solid(x,y)) {
         closest=distance;
@@ -401,10 +412,11 @@ function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
   }
   if (nearest!==null) {
     caveAudio.play('bat',(nearest-player.x)/range*1.5,1.15-closest/range*.75);
-    soundClock.bat=time+.64+closest/range*.85;
+    soundClock.bat=worldTime+.64+closest/range*.85;
   }
 }
 function step(dt) {
+  worldTime+=dt*(time<hallucinationUntil ? .5 : 1);
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   const grounded=onGround();
   const heldAim=holdingAim();
@@ -480,6 +492,7 @@ function step(dt) {
       bufferedPump=null;
     }
   }
+  touchRedMushroom(oldX,oldY);
   checkBatCuts();
   updateRunAudio(oldX,grounded,fallSpeed,previousLength);
   peak=Math.max(peak,player.x);
@@ -594,17 +607,25 @@ const mushroomColors = [
 ];
 const SHELF_MUSHROOM_GRADE = Math.tan(80*Math.PI/180);
 
-function growStalkMushroom(world,floor,t,r,color) {
+const redMushroom = {cap:'#ce333f',rim:'#ff6b5a',gills:'#6b2338',glow:'255,94,110'};
+function growStalkMushroom(world,floor,r,color,id) {
   const width=5+Math.floor(r()*12);
   const phase=r()*Math.PI*2;
-  const x=world-camera;
-  const glow=.29+r()*.36+.09*Math.sin(t*2.2+phase);
+  const brightness=.29+r()*.36;
   const height=6+Math.floor(r()*12);
   const stemWidth=1+Math.floor(r()*3);
-  const bend=Math.round(Math.sin(t*2+phase)*height/11);
-  const y=floor-height;
-  const stem={x,y,width:stemWidth,height,bend};
-  return {kind:'stalk',color,glow,stem,caps:[{x:x+bend,y,width,depth:2+Math.floor(r()*3)}]};
+  return {world,floor,width,phase,brightness,height,stemWidth,depth:2+Math.floor(r()*3),color,id};
+}
+function visibleStalk(m,t,strength) {
+  const scale=mushroomScale(t,m.phase,strength);
+  const x=m.world-camera, height=Math.round(m.height*scale);
+  const bend=Math.round(Math.sin(t*2+m.phase)*height/11);
+  const y=m.floor-height;
+  const glow=m.brightness+.09*Math.sin(t*2.2+m.phase);
+  return {kind:'stalk',color:m.color,glow,
+    stem:{x,y,width:m.stemWidth,height,bend},
+    caps:[{x:x+bend,y,width:Math.round(m.width*scale),depth:Math.max(1,Math.round(m.depth*scale))}]
+  };
 }
 function growShelfMushrooms(index,floor) {
   const mushrooms=[];
@@ -655,7 +676,7 @@ function shelfMushrooms(index) {
   const geology=chunk(index);
   return geology.mushroomShelves ??= growShelfMushrooms(index,geology.floor);
 }
-function stalkPatches(index,floor,t) {
+function stalkPatches(index,floor) {
   const mushrooms=[];
   const placement=random(index+0x6f4a), shapes=random(index+0x2f261);
   for(let j=0;j<floor.length-1;j++) {
@@ -665,14 +686,40 @@ function stalkPatches(index,floor,t) {
     if(growth>.67) continue;
     const size=growth<.45?3+Math.floor(placement()*2):1;
     const center=index*CELL+j*32+13+placement()*6;
-    const color=mushroomColors[Math.floor(placement()*mushroomColors.length)];
+    const pigment=placement();
+    const color=index>0 && pigment<.18 ? redMushroom : mushroomColors[Math.floor(pigment*mushroomColors.length)];
     for(let i=0;i<size;i++) {
       const world=center+(i-(size-1)/2)*7+(placement()-.5)*2;
-      mushrooms.push(growStalkMushroom(world,rock(world,true),t,shapes,color));
+      const ground=mix(floor[j],floor[j+1],(world-index*CELL-j*32)/32);
+      mushrooms.push(growStalkMushroom(world,ground,shapes,color,`${index}:${j}:${i}`));
     }
     if(size>1) j++;
   }
   return mushrooms;
+}
+function stalkMushrooms(index) {
+  const geology=chunk(index);
+  return geology.mushroomStalks ??= stalkPatches(index,geology.floor);
+}
+function touchRedMushroom(oldX,oldY) {
+  const first=Math.floor((Math.min(oldX,player.x)-18)/CELL);
+  const last=Math.floor((Math.max(oldX,player.x)+18)/CELL);
+  for(let i=first;i<=last;i++) {
+    for(const m of stalkMushrooms(i)) {
+      if(m.color!==redMushroom || pickedMushrooms.has(m.id)) continue;
+      const radius=m.width/2+BODY_RADIUS+2;
+      if(Math.max(oldX,player.x)<m.world-radius || Math.min(oldX,player.x)>m.world+radius) continue;
+      if(Math.max(oldY,player.y)+FEET_OFFSET<m.floor-m.height-m.depth ||
+         Math.min(oldY,player.y)-8>m.floor) continue;
+      pickedMushrooms.add(m.id);
+      hallucinationUntil=time+T.hallucinationDuration;
+      caveAudio.play('hallucination');
+      return;
+    }
+  }
+}
+function mushroomScale(t,phase,strength) {
+  return 1+Math.sin(t*4+phase)*.36*strength;
 }
 function shelfBand(cap,from,to,y,color) {
   const x1=cap.wallX+cap.side*from, x2=cap.wallX+cap.side*to;
@@ -738,7 +785,7 @@ function paintGuano(start,end,t) {
     }
   }
 }
-function terrain(t) {
+function terrain(t,strength=0) {
   const mushrooms=[];
   const start=Math.floor((camera-42)/CELL), end=Math.floor((camera+W+42)/CELL);
   for(let x=0;x<W;x+=2) {
@@ -758,15 +805,21 @@ function terrain(t) {
     }
   }
   for(let i=start;i<=end;i++) {
-    const {decor,slicks,floor:floorProfile}=chunk(i);
+    const {decor,slicks}=chunk(i);
     for(const mushroom of shelfMushrooms(i)) {
+      const scale=mushroomScale(t,mushroom.phase,strength);
       mushrooms.push({
         ...mushroom,
         glow:mushroom.brightness+.09*Math.sin(t*2.2+mushroom.phase),
-        caps:mushroom.caps.map(cap=>({...cap,x:cap.x-camera,wallX:cap.wallX-camera}))
+        caps:mushroom.caps.map(cap=>{
+          const depth=Math.max(2,Math.round(cap.depth*scale));
+          return {...cap,x:cap.x-camera,wallX:cap.wallX-camera,depth,y:cap.y-cap.depth+depth};
+        })
       });
     }
-    mushrooms.push(...stalkPatches(i,floorProfile,t));
+    for(const m of stalkMushrooms(i)) {
+      if(!pickedMushrooms.has(m.id)) mushrooms.push(visibleStalk(m,t,strength));
+    }
     for(const {start,end} of slicks) paintGuano(start,end,t);
     for(const [offset,a,b] of decor) {
       const world=i*CELL+offset,x=world-camera;
@@ -1002,10 +1055,10 @@ function updateWaterfallAudio(waterfalls) {
   const proximity=mode==='run' ? Math.max(0,1-nearest/290) : 0;
   if(!proximity || selected.kind==='drips') {
     caveAudio.setWaterfall(0);
-    if(proximity>.08 && time>=soundClock.waterDrip) {
+    if(proximity>.08 && worldTime>=soundClock.waterDrip) {
       const strength=.46*proximity*proximity;
       caveAudio.play('drip',pan,strength);
-      soundClock.waterDrip=time+.19+(1-proximity)*.66+Math.random()*.19;
+      soundClock.waterDrip=worldTime+.19+(1-proximity)*.66+Math.random()*.19;
     }
     return;
   }
@@ -1070,7 +1123,7 @@ const batWing = [
   [4,-2,7],[6,-4,8],[8,-6,6],[10,-7,5],
   [12,-7,6],[14,-6,3],[16,-5,2]
 ];
-function paintBat(x,y,t,phase) {
+function paintBat(x,y,t,phase,strength=0) {
   const beat=Math.sin(t*19+phase);
   for(const side of [-1,1]) {
     for(const [span,edge,depth] of batWing) {
@@ -1087,33 +1140,58 @@ function paintBat(x,y,t,phase) {
   fill('#995263',x-4,y-7,2,5);
   fill('#995263',x+3,y-7,2,5);
   fill('#412539',x-2,y+1,5,3);
-  fill('#dbb391',x-2,y+2,1,2);
-  fill('#dbb391',x+2,y+2,1,2);
+  const fang=2+Math.round(strength*3);
+  fill('#dbb391',x-2,y+2,1,fang);
+  fill('#dbb391',x+2,y+2,1,fang);
+  if(strength>.1) {
+    fill('#6c2a54',x-5,y-8,2,4);
+    fill('#6c2a54',x+4,y-8,2,4);
+  }
 }
-function render(t) {
-  const waterfalls=backdrop(t);
-  const mushrooms=terrain(t);
+function paintHallucination(t,strength) {
+  if(!strength) return;
+  const pulse=(1+Math.sin(t*1.9))/2;
+  const hue=190+150*pulse;
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  const wash=ctx.createRadialGradient(W*.5,H*.48,32,W*.5,H*.48,W*.61);
+  wash.addColorStop(0,`hsla(${hue},82%,52%,${.055*strength})`);
+  wash.addColorStop(.65,`hsla(${hue+52},92%,50%,${(.13+pulse*.12)*strength})`);
+  wash.addColorStop(1,`hsla(${hue},96%,60%,${.35*strength})`);
+  fill(wash,0,0,W,H);
+  ctx.restore();
+}
+function render(t,sceneryTime=t) {
+  const strength=clamp(hallucinationUntil-time,0,1);
+  const waterfalls=backdrop(sceneryTime);
+  const mushrooms=terrain(sceneryTime,strength);
   const lamp=helmetLamp(t);
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
   const batEyes=[];
   for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
-    const [world,y]=batPosition(b,t),x=world-camera;
+    const [world,y]=batPosition(b,sceneryTime),x=world-camera;
     if(solid(world,y)) continue;
-    paintBat(x,y,t,b[2]);
-    batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
+    const scale=1+strength*(.48+Math.sin(sceneryTime*3+b[2])*.17);
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    ctx.scale(scale,scale);
+    paintBat(0,0,sceneryTime,b[2],strength);
+    ctx.restore();
+    batEyes.push([x,y,Math.hypot(world-player.x,y-player.y),scale]);
   }
-  foreground(t);
-  drawCaveLighting(lamp,mushrooms,riverGlow(t),roofShafts(),t);
-  for(const [x,y,distance] of batEyes) {
+  foreground(sceneryTime);
+  drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime);
+  paintHallucination(sceneryTime,strength);
+  for(const [x,y,distance,scale] of batEyes) {
     if(distance>300) continue;
     const glow=clamp(1-distance/360,.2,1);
-    fill(`rgba(241,76,83,${glow})`,x-3,y-2,2,1);
-    fill(`rgba(241,76,83,${glow})`,x+2,y-2,2,1);
-    fill(`rgba(255,203,153,${glow})`,x-2,y-1,1,1);
-    fill(`rgba(255,203,153,${glow})`,x+2,y-1,1,1);
+    fill(`rgba(241,76,83,${glow})`,x-3*scale,y-2*scale,2*scale,scale);
+    fill(`rgba(241,76,83,${glow})`,x+2*scale,y-2*scale,2*scale,scale);
+    fill(`rgba(255,203,153,${glow})`,x-2*scale,y-scale,scale,scale);
+    fill(`rgba(255,203,153,${glow})`,x+2*scale,y-scale,scale,scale);
   }
   if(cutFlash) {
-    const age=time-cutFlash.at;
+    const age=worldTime-cutFlash.at;
     if(age<.36) {
       const cx=cutFlash.x-camera,cy=cutFlash.y;
       const reach=2+age*37;
@@ -1281,6 +1359,7 @@ window.addEventListener('keyup',e=>{
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 reset($('seed').value);
 show('title');
+$('trip-bar').max=T.hallucinationDuration;
 let last=performance.now(), accumulator=0;
 function frame(now) {
   if(mode==='run') {
@@ -1289,7 +1368,11 @@ function frame(now) {
   } else accumulator=0;
   last=now;
   if(mode==='dying' && now>=deathEndsAt) show('ended');
-  updateWaterfallAudio(render(mode==='title'?now/1000:time));
+  const titleTime=now/1000;
+  updateWaterfallAudio(render(mode==='title'?titleTime:time,mode==='title'?titleTime:worldTime));
+  const remaining=Math.max(0,hallucinationUntil-time);
+  $('trip').hidden=remaining===0 || !['run','pause'].includes(mode);
+  $('trip-bar').value=remaining;
   $('distance').textContent=`${score()} m`;
   $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':slideDirection?'SLIPPING':'READY';
   requestAnimationFrame(frame);

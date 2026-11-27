@@ -10,6 +10,7 @@ const TUNING = Object.freeze({
   walkSpeed: 75,
   slideSpeed: 152,
   guanoStart: 512,
+  hallucinationDuration: 10,
   jumpSpeed: 182,
   jumpSteerWindow: .20,
   deathSplashMs: 680,
