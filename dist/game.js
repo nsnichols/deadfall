@@ -485,6 +485,56 @@ function backdrop(t) {
   }
   return waterfalls;
 }
+const mushroomColors = [
+  {cap:'#42aa84',gills:'#254b57',glow:'159,255,198'},
+  {cap:'#638bc5',gills:'#32375e',glow:'147,222,255'},
+  {cap:'#aa5ab5',gills:'#4d355f',glow:'248,171,255'},
+  {cap:'#bb745e',gills:'#5b374d',glow:'255,200,129'},
+  {cap:'#859e58',gills:'#464d3a',glow:'229,255,152'}
+];
+function growMushroom(world,floor,t,r) {
+  const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
+  const shelf=r()<.36;
+  const width=(shelf?8:4)+Math.floor(r()*13);
+  const phase=r()*Math.PI*2;
+  const x=world-camera;
+  const glow=.52+.19*Math.sin(t*2.2+phase);
+  if(shelf) {
+    const left=rock(world-3,true),right=rock(world+3,true);
+    const side=left===right ? (r()<.5?-1:1) : Math.sign(right-left);
+    const tiers=2+Math.floor(r()*2);
+    const caps=[];
+    for(let i=0;i<tiers;i++) {
+      const breadth=width-2*i;
+      caps.push({x:x+side*(breadth*.35+i),y:floor-3-4*i,width:breadth,depth:2+i%2});
+    }
+    return {kind:'shelf',color,glow,caps};
+  }
+  const height=4+Math.floor(r()*17);
+  const stemWidth=1+Math.floor(r()*3);
+  const bend=Math.round(Math.sin(t*2+phase)*height/10);
+  const y=floor-height;
+  const stem={x,y,width:stemWidth,height,bend};
+  return {kind:'stalk',color,glow,stem,caps:[{x:x+bend,y,width,depth:2+Math.floor(r()*4)}]};
+}
+function paintMushroom(mushroom) {
+  const {color,glow,stem,caps}=mushroom;
+  if(stem) {
+    for(let row=0;row<stem.height;row++) {
+      const x=stem.x-Math.floor(stem.width/2)+Math.round(stem.bend*(1-row/stem.height));
+      fill(color.gills,x,stem.y+row,stem.width,1);
+      fill(`rgba(${color.glow},${glow*.47})`,x,stem.y+row,1,1);
+    }
+  }
+  for(const {x,y,width,depth} of caps) {
+    const left=x-width/2;
+    fill(color.gills,left,y,width,2);
+    fill(color.cap,left,y-depth+1,width,depth);
+    fill(`rgba(${color.glow},${glow*.74})`,left+1,y-depth,width-2,1);
+    fill(`rgba(${color.glow},${glow+.22})`,x-width*.23,y-depth,Math.max(1,Math.floor(width*.32)),1);
+    if(width>8) fill(`rgba(${color.glow},${glow*.6})`,x+width*.2,y-depth+1,1,1);
+  }
+}
 function terrain(t) {
   const mushrooms=[];
   const start=Math.floor(camera/CELL), end=Math.floor((camera+W)/CELL);
@@ -501,6 +551,7 @@ function terrain(t) {
   }
   for(let i=start;i<=end;i++) {
     const {decor}=chunk(i);
+    const fungusRandom=random(i+0x6f4a);
     for(const [offset,a,b] of decor) {
       const world=i*CELL+offset,x=world-camera;
       const roof=rock(world), floor=rock(world,true);
@@ -517,11 +568,7 @@ function terrain(t) {
         if(floor>=LAST_SOLID_LEDGE || y<floor-3) fill('#71b4ba',x,y,1,4);
       }
       if(floor<LAST_SOLID_LEDGE && a>.58) {
-        const sway=Math.round(Math.sin(t*2+offset));
-        fill('#baa296',x,floor-6,2,6);
-        fill('#2b7667',x-3+sway,floor-8,8,3);
-        fill('#5cba91',x-1+sway,floor-9,3,2);
-        mushrooms.push({x:x+sway,y:floor-8,glow:.51+.17*Math.sin(t*2.3+offset)});
+        mushrooms.push(growMushroom(world,floor,t,fungusRandom));
       }
     }
   }
@@ -749,7 +796,10 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
     lightFade(x,y,reach,output*strength);
     lightCtx.restore();
   }
-  for (const mushroom of mushrooms) lightFade(mushroom.x,mushroom.y,21,mushroom.glow);
+  for(const {caps,glow} of mushrooms) {
+    const cap=caps[0];
+    lightFade(cap.x,cap.y,13+cap.width*.85,glow);
+  }
   for(const {x,y,glow} of patches) lightFade(x,y,33,glow);
   for(const shaft of shafts) paintShaft(lightCtx,shaft,'255,255,255');
   ctx.drawImage(lightMask,0,0);
@@ -774,10 +824,7 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
       }
     }
   }
-  for (const {x,y,glow} of mushrooms) {
-    fill(`rgba(94,224,163,${glow})`,x-3,y,8,2);
-    fill(`rgba(165,255,200,${glow+.15})`,x-1,y-1,3,1);
-  }
+  for(const mushroom of mushrooms) paintMushroom(mushroom);
 }
 function render(t) {
   const waterfalls=backdrop(t);
