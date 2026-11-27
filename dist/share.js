@@ -1,12 +1,13 @@
 'use strict';
 
-function replayUrl(seed) {
+function replayUrl({seed,points}) {
   const entry=/^https?:$/.test(location.protocol) ?
     location.href : 'https://nsnichols.github.io/deadfall/';
   const url=new URL(entry);
   url.search='';
   url.hash='';
   url.searchParams.set('seed',seed);
+  url.searchParams.set('points',String(points));
   return url.href;
 }
 
@@ -63,7 +64,7 @@ document.addEventListener('deadfall-screen',async()=>{
   sharedImage=null;
   if(mode!=='ended' || !lastRun) return;
   const result=lastRun;
-  const url=replayUrl(result.seed);
+  const url=replayUrl(result);
   replaySeedLink.href=url;
   try {
     await document.fonts?.load('24px "Deadfall Pixel"');

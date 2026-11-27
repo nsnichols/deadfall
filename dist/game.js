@@ -1599,7 +1599,8 @@ function show(next) {
   }[next]||'';
   message.hidden=!message.textContent;
   const play=$('play');
-  play.textContent=next==='ended'?'Start another run':'Start run';
+  const startLabel=challengePoints===null ? 'Start run' : `Beat ${challengePoints} pts`;
+  play.textContent=next==='ended'?'Start another run':startLabel;
   if(next==='title' || next==='ended') {
     nextSplashTheme=performance.now()+(next==='ended'?1800:0);
     nextSplashDrip=nextSplashTheme+1200;
@@ -1708,7 +1709,10 @@ window.addEventListener('pointerdown',e=>{
 });
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 const seedInput=$('seed');
-const replaySeed=new URLSearchParams(window.location.search).get('seed')?.trim();
+const replayParams=new URLSearchParams(window.location.search);
+const replaySeed=replayParams.get('seed')?.trim();
+const target=replayParams.get('points');
+const challengePoints=target!==null && /^\d+$/.test(target) && Number.isSafeInteger(Number(target)) ? Number(target) : null;
 if(replaySeed) seedInput.value=replaySeed.slice(0,seedInput.maxLength);
 reset(seedInput.value);
 show('title');
