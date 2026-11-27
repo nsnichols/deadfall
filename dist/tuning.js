@@ -1,6 +1,12 @@
 // Distances are in world pixels and rates are per second.
 const TUNING = Object.freeze({
   gravity: 440,
+  looseRockChance: .32,
+  tremorInterval: 24,
+  tremorVariance: 18,
+  tremorWarning: .75,
+  debrisGravity: 480,
+  debrisStun: .7,
   maxSpeedBonus: .5,
   fullBonusSpeed: 24, // meters per second
   reelIn: 155,

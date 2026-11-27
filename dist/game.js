@@ -27,6 +27,7 @@ let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pump
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let soundClock, slideDirection, slickContact, jumpSteerUntil;
 let worldTime, hallucinationUntil, pickedMushrooms;
+let tremor, nextTremor, tremorRandom, fallingRocks, stunUntil;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let nextSplashTheme, nextSplashDrip;
 let records = [], lastRun;
@@ -91,7 +92,15 @@ function chunk(i) {
     slant:(openingRandom()-.5)*178,
     depth:255+openingRandom()*102
   } : null;
-  const data = {roof,floor,decor,bats,slicks,opening};
+  const looseRandom=random(i+0x327ac);
+  const offset=54+Math.floor(looseRandom()*144);
+  const segment=Math.floor(offset/32);
+  const loose=i>0 && looseRandom()<T.looseRockChance &&
+    (!opening || Math.abs(offset-opening.center)>opening.halfWidth+9)
+    ? {x:i*CELL+offset,y:mix(roof[segment],roof[segment+1],offset/32-segment)-3,
+      height:12+Math.floor(looseRandom()*14),radius:5+Math.floor(looseRandom()*4)}
+    : null;
+  const data = {roof,floor,decor,bats,slicks,opening,loose};
   if(bats.length && i*CELL>=T.batStart+T.batRamp*.35) {
     const stalks=data.mushroomStalks=stalkPatches(i,floor);
     const red=stalks.find(mushroom=>mushroom.color===redMushroom);
@@ -126,7 +135,11 @@ function reset(value) {
   slideDirection=0;
   slickContact=null;
   jumpSteerUntil=0;
-  worldTime=hallucinationUntil=0;
+  worldTime=hallucinationUntil=stunUntil=0;
+  tremor=null;
+  fallingRocks=[];
+  tremorRandom=random(0x609b);
+  nextTremor=T.tremorInterval+T.tremorVariance*tremorRandom();
   pickedMushrooms=new Set();
   soundClock={drip:.75,waterDrip:0,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
@@ -139,6 +152,7 @@ function aimHeading() {
   return facing===1 ? aimPitch : Math.PI-aimPitch;
 }
 function fire() {
+  if(time<stunUntil) return;
   bufferedPump = null;
   if (rope || shot) {
     setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
@@ -301,7 +315,7 @@ function batPosition(b,t) {
 function lineSag() {
   return Math.min(55, Math.max(0,rope.length-Math.hypot(player.x-rope.x,player.y-rope.y))*.6);
 }
-function batCuts(bx,by) {
+function ropeTouches(bx,by,radius) {
   const dx=player.x-rope.x,dy=player.y-rope.y,sag=lineSag();
   const segments=sag>1?8:1;
   let ax=rope.x, ay=rope.y;
@@ -310,7 +324,7 @@ function batCuts(bx,by) {
     const x=rope.x+dx*t, y=rope.y+dy*t+2*sag*t*(1-t);
     const sx=x-ax, sy=y-ay;
     const fraction=clamp(((bx-ax)*sx+(by-ay)*sy)/(sx*sx+sy*sy||1),0,1);
-    if(Math.hypot(bx-ax-sx*fraction,by-ay-sy*fraction)<T.batCutRadius) return true;
+    if(Math.hypot(bx-ax-sx*fraction,by-ay-sy*fraction)<radius) return true;
     ax=x;ay=y;
   }
   return false;
@@ -323,16 +337,61 @@ function checkBatCuts() {
   for(let i=start;i<=end;i++) {
     for(const bat of chunk(i).bats) {
       const [x,y]=batPosition(bat,worldTime);
-      if(!solid(x,y) && batCuts(x,y)) {
-        rope=null;
-        bufferedPump=null;
-        cutFlash={x,y,at:worldTime};
-        caveAudio.play('cut',(x-player.x)/320);
-        setLineEvent('BAT CUT LINE');
+      if(!solid(x,y) && ropeTouches(x,y,T.batCutRadius)) {
+        cutRope(x,y,'BAT CUT LINE');
         return;
       }
     }
   }
+}
+function cutRope(x,y,message) {
+  rope=null;
+  bufferedPump=null;
+  cutFlash={x,y,at:worldTime};
+  caveAudio.play('cut',(x-player.x)/320);
+  setLineEvent(message);
+}
+function updateTremor(dt) {
+  if(!tremor && worldTime>=nextTremor) {
+    tremor={dropAt:worldTime+T.tremorWarning,released:false};
+    nextTremor=worldTime+T.tremorInterval+T.tremorVariance*tremorRandom();
+    caveAudio.play('tremor');
+    setLineEvent('TREMOR');
+  }
+  if(tremor && !tremor.released && worldTime>=tremor.dropAt) {
+    for(let i=Math.floor((camera-160)/CELL);i<=Math.floor((camera+W+160)/CELL);i++) chunk(i);
+    for(const {loose} of chunks.values()) {
+      if(!loose || loose.fallen) continue;
+      loose.fallen=true;
+      if(loose.x>=camera-W && loose.x<=camera+W*2) fallingRocks.push({...loose,speed:30});
+    }
+    tremor.released=true;
+  }
+  if(tremor && worldTime>=tremor.dropAt+1.5) tremor=null;
+
+  fallingRocks=fallingRocks.filter(piece=>{
+    piece.speed+=T.debrisGravity*dt;
+    piece.y+=piece.speed*dt;
+    const {x,y,radius,height}=piece;
+    const middle=y+height*.5;
+    if(y>H+40) return false;
+    if(solid(x,y+height)) {
+      if(Math.abs(player.x-x)<300) caveAudio.play('stoneHit',(x-player.x)/300);
+      return false;
+    }
+    if(Math.abs(player.x-x)<radius+BODY_RADIUS &&
+       y<=player.y+FEET_OFFSET && y+height>=player.y-9 && time>=stunUntil) {
+      if(rope) cutRope(x,middle,'HIT BY DEBRIS');
+      shot=null;
+      stunUntil=time+T.debrisStun;
+      player.vy=Math.max(70,player.vy);
+      setLineEvent('HIT BY DEBRIS');
+      caveAudio.play('stoneHit');
+      return false;
+    }
+    if(rope && ropeTouches(x,middle,Math.max(radius,height*.44))) cutRope(x,middle,'DEBRIS CUT LINE');
+    return true;
+  });
 }
 function resetPumpTiming() {
   pumpTiming={turn:0,lastTurn:-2,streak:0,until:-1};
@@ -388,13 +447,14 @@ function steerJump(direction) {
   face(direction);
 }
 function jump() {
-  if(slideDirection || !onGround() || player.vy<0) return;
+  if(time<stunUntil || slideDirection || !onGround() || player.vy<0) return;
   player.vy=-T.jumpSpeed;
   jumpSteerUntil=time+T.jumpSteerWindow;
   if(!holdingAim()) steerJump(Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft')));
   caveAudio.play('jump');
 }
 function moveDirection(direction) {
+  if(time<stunUntil) return;
   if(rope) requestPump(direction);
   else steerJump(direction);
 }
@@ -447,7 +507,8 @@ function updateRunAudio(oldX,oldY,grounded,fallSpeed,previousLength) {
   }
 }
 function step(dt) {
-  worldTime+=dt*(time<hallucinationUntil ? .5 : 1);
+  const worldStep=dt*(time<hallucinationUntil ? .5 : 1);
+  worldTime+=worldStep;
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   const grounded=onGround();
   const heldAim=holdingAim();
@@ -468,7 +529,7 @@ function step(dt) {
   }
   let walking=false;
   if (grounded && !rope && player.vy>=0 && !slideDirection) {
-    const walk=heldAim ? 0 : horizontal;
+    const walk=heldAim || time<stunUntil ? 0 : horizontal;
     const slick=Math.abs(player.y-rockFloorAt(player.x))<.5 ? slickAt(player.x) : null;
     if(walk) {
       face(walk);
@@ -535,6 +596,7 @@ function step(dt) {
   }
   touchRedMushroom(oldX,oldY);
   checkBatCuts();
+  updateTremor(worldStep);
   updateRunAudio(oldX,oldY,grounded,fallSpeed,previousLength);
   peak=Math.max(peak,player.x);
   camera=mix(camera,player.x-158,1-Math.exp(-5*dt));
@@ -1378,6 +1440,29 @@ function paintHallucination(t,strength) {
   }
   ctx.restore();
 }
+function paintLooseSpike(piece,falling=false) {
+  const x=piece.x-camera;
+  const y=piece.y+(tremor && !falling ? Math.round(Math.sin(worldTime*41)) : 0);
+  for(let row=0;row<piece.height;row+=2) {
+    const width=Math.max(1,Math.ceil(piece.radius*(1-row/piece.height)));
+    fill('#424050',x-width,y+row,width*2,2);
+    fill(falling?'#ad8a72':'#77677b',x-width,y+row,Math.max(1,width-1),1);
+  }
+  if(!falling) fill('#aa7b63',x-piece.radius,y+2,piece.radius*2,1);
+}
+function paintDebris() {
+  const first=Math.floor(camera/CELL),last=Math.floor((camera+W)/CELL);
+  for(let i=first;i<=last;i++) {
+    const {loose}=chunk(i);
+    if(loose && !loose.fallen) paintLooseSpike(loose);
+  }
+  for(const piece of fallingRocks) paintLooseSpike(piece,true);
+  if(time<stunUntil) {
+    const x=player.x-camera,y=player.y-15;
+    fill('#e7ba82',x-6,y+Math.sin(time*21)*2,2,2);
+    fill('#efdaa7',x+5,y+Math.cos(time*21)*2,2,2);
+  }
+}
 function clipRopeToAir(fromX,toX) {
   // Match the two-pixel columns used to draw the solid cave walls.
   const first=Math.max(0,Math.floor((Math.min(fromX,toX)-2)/2)*2);
@@ -1401,6 +1486,7 @@ function render(t,sceneryTime=t) {
   drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength);
   paintHallucination(sceneryTime,strength);
   paintBats(sceneryTime,strength,lamp);
+  paintDebris();
   if(cutFlash) {
     const age=worldTime-cutFlash.at;
     if(age<.36) {

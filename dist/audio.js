@@ -106,6 +106,16 @@ const caveAudio = (() => {
         break;
       }
       case 'cut': grit(5600,950,.24,.36);pitch('triangle',1000,190,.17,.24);break;
+      case 'tremor':
+        grit(415,64,1.24,.32);
+        pitch('sine',69,38,1.16,.18,.05);
+        grit(210,98,.69,.24,.31);
+        grit(510,109,.67,.19,.63);
+        break;
+      case 'stoneHit':
+        grit(1880,226,.17,.25);
+        pitch('triangle',152,68,.21,.16);
+        break;
       case 'rockfall':
         grit(240,65,.48,.29);
         pitch('sine',102,37,.55,.095,.08);
