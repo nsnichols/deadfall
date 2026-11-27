@@ -226,3 +226,47 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
 }
 
 #share-score{border-color:#946e50;color:#f4d7aa}
+
+#challenge-victory{
+  margin:0 0 8px;
+  color:var(--gold);
+  font-size:16px;
+}
+#challenge-fireworks{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+#challenge-fireworks i{
+  position:absolute;
+  left:23%;
+  top:32%;
+  width:5px;
+  height:5px;
+  color:#ffc676;
+  box-shadow:0 -38px, 27px -27px, 38px 0, 28px 28px, 0 38px,
+    -27px 27px, -38px 0, -28px -28px, -11px -18px, 17px 12px;
+  opacity:0;
+  animation:challenge-burst 1s steps(7,end) 2;
+}
+#challenge-fireworks i:nth-child(2){
+  left:77%;
+  top:23%;
+  color:#8cdccd;
+  animation-delay:.26s;
+}
+#challenge-fireworks i:nth-child(3){
+  left:34%;
+  top:72%;
+  color:#efab94;
+  animation-delay:.53s;
+}
+@keyframes challenge-burst{
+  0%{transform:scale(.2);opacity:1}
+  35%{opacity:1}
+  100%{transform:translateY(12px) scale(1.65);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #challenge-fireworks{display:none}
+}

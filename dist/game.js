@@ -1606,6 +1606,10 @@ function show(next) {
     scores:records.length?'Top scores on this browser.':'No completed runs yet.'
   }[next]||'';
   message.hidden=!message.textContent;
+  const challengeBeaten=next==='ended' && lastRun &&
+    challengePoints!==null && (!replaySeed || lastRun.seed===replaySeed) &&
+    lastRun.points>challengePoints;
+  $('challenge-victory').hidden=$('challenge-fireworks').hidden=!challengeBeaten;
   const play=$('play');
   const startLabel=challengePoints===null ? 'Start run' : `Beat ${challengePoints} pts`;
   play.textContent=next==='ended'?'Start another run':startLabel;
@@ -1718,10 +1722,10 @@ window.addEventListener('pointerdown',e=>{
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 const seedInput=$('seed');
 const replayParams=new URLSearchParams(window.location.search);
-const replaySeed=replayParams.get('seed')?.trim();
+const replaySeed=replayParams.get('seed')?.trim().slice(0,seedInput.maxLength);
 const target=replayParams.get('points');
 const challengePoints=target!==null && /^\d+$/.test(target) && Number.isSafeInteger(Number(target)) ? Number(target) : null;
-if(replaySeed) seedInput.value=replaySeed.slice(0,seedInput.maxLength);
+if(replaySeed) seedInput.value=replaySeed;
 reset(seedInput.value);
 show('title');
 $('trip-bar').max=T.hallucinationDuration;

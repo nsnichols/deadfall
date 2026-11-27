@@ -26,6 +26,7 @@
   <div id="trip" hidden><label for="trip-bar">Hallucination</label><progress id="trip-bar" value="0"></progress></div>
 </header>
 <section id="panel" data-screen="title" aria-labelledby="title">
+  <div id="challenge-fireworks" aria-hidden="true" hidden><i></i><i></i><i></i></div>
   <div class="card">
     <div class="masthead">
       <h1 id="title" class="screen-reader-text">DEADFALL</h1>
@@ -34,6 +35,7 @@
     </div>
     <div class="menu-content">
       <p id="message" hidden></p>
+      <p id="challenge-victory" hidden>Challenge beaten!</p>
       <form id="launch">
         <label for="seed">Cave seed</label>
         <div class="seed"><input id="seed" aria-label="Cave seed" maxlength="40" required value="IRON-87"><button id="shuffle" type="button">New seed</button></div>
