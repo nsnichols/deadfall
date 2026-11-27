@@ -15,7 +15,7 @@ const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 95;
 const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
-let spacePressedAt = null;
+let spacePress = null;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
@@ -122,7 +122,10 @@ function onGround() {
   return floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
 }
 function holdingAim() {
-  return spacePressedAt!==null && performance.now()-spacePressedAt>=T.aimHoldMs;
+  return spacePress!==null && performance.now()-spacePress.startedAt>=T.aimHoldMs;
+}
+function aimKey(key, heldAim) {
+  return keys.has(key) && (!heldAim || !spacePress.preHeldArrows.has(key));
 }
 function aimingControls() {
   return holdingAim() || (!rope && onGround());
@@ -239,17 +242,20 @@ function requestPump(direction) {
 function step(dt) {
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
   const grounded=onGround();
-  const aiming=aimingControls();
+  const heldAim=holdingAim();
+  const aiming=heldAim || (!rope && grounded);
   const leanTarget=!aiming && time<leanUntil ? leanDirection : 0;
   lean=mix(lean,leanTarget,1-Math.exp(-T.pumpPoseResponse*dt));
   const horizontal=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
   if (aiming) {
-    const tilt=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));
+    const tilt=Number(aimKey('ArrowDown',heldAim))-Number(aimKey('ArrowUp',heldAim));
+    const turn=Number(aimKey('ArrowRight',heldAim))-Number(aimKey('ArrowLeft',heldAim));
+    if (heldAim && (tilt || turn)) spacePress.aimed=true;
     aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
-    if(horizontal) facing=horizontal;
+    if(turn) facing=turn;
   }
   if (grounded && !rope && player.vy>=0) {
-    player.vx=holdingAim() ? 0 : horizontal*T.walkSpeed;
+    player.vx=heldAim ? 0 : horizontal*T.walkSpeed;
   }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
@@ -258,7 +264,7 @@ function step(dt) {
   player.vy+=T.gravity*dt;
   player.x+=player.vx*dt; player.y+=player.vy*dt;
   flyHook(dt);
-  constrainRope(dt,aiming);
+  constrainRope(dt,heldAim && spacePress.aimed);
   if (player.y<rock(player.x)+8) {
     if (player.y<rock(oldX)+8) {player.x=oldX;player.vx*=.48;}
     player.y=rock(player.x)+8;
@@ -639,7 +645,7 @@ function finish() {
   show('ended');
 }
 function show(next) {
-  mode=next;keys.clear();spacePressedAt=null;
+  mode=next;keys.clear();spacePress=null;
   $('panel').hidden=next==='run';
   $('launch').hidden=next==='scores' || next==='pause';
   $('board').hidden=next!=='scores';
@@ -684,11 +690,14 @@ window.addEventListener('keydown',e=>{
   if(mode!=='run' || ![' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
   e.preventDefault();
   if(key===' ') {
-    if(!e.repeat && spacePressedAt===null) spacePressedAt=performance.now();
+    if(!e.repeat && spacePress===null) {
+      spacePress={startedAt:performance.now(),preHeldArrows:new Set(keys),aimed:false};
+    }
     return;
   }
   keys.add(key);
   if(e.repeat) return;
+  if(holdingAim() && aimKey(key,true)) spacePress.aimed=true;
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
     if(aimingControls()) facing=direction;
@@ -698,12 +707,13 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
   if(e.key!==' ') {
     keys.delete(e.key);
+    spacePress?.preHeldArrows.delete(e.key);
     return;
   }
-  if(spacePressedAt===null) return;
-  const tapped=!holdingAim();
-  spacePressedAt=null;
-  if(mode==='run' && tapped) fire();
+  if(spacePress===null) return;
+  const {aimed}=spacePress;
+  spacePress=null;
+  if(mode==='run' && !aimed) fire();
 });
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 reset($('seed').value);
