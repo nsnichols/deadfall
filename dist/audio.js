@@ -130,7 +130,7 @@ const caveAudio = (() => {
     }
   }
 
-  function setWaterfall(strength,pan=0) {
+  function setWaterfall(strength,pan=0,kind='cascade') {
     if (!context || !master || (muted && strength>0)) return;
     if (!waterfall) {
       if (strength<=0) return;
@@ -150,15 +150,19 @@ const caveAudio = (() => {
         stereo.connect(master);
       } else gain.connect(master);
       source.start();
-      waterfall={filter,gain,stereo,strength:0,pan:0};
+      waterfall={filter,gain,stereo,strength:0,pan:0,kind};
     }
-    if(strength===waterfall.strength && pan===waterfall.pan) return;
-    if(strength!==0 && Math.abs(strength-waterfall.strength)<.012 && Math.abs(pan-waterfall.pan)<.025) return;
+    if(kind===waterfall.kind) {
+      if(strength===waterfall.strength && pan===waterfall.pan) return;
+      if(strength!==0 && Math.abs(strength-waterfall.strength)<.012 && Math.abs(pan-waterfall.pan)<.025) return;
+    }
+    waterfall.kind=kind;
     waterfall.strength=strength;
     waterfall.pan=pan;
     const now=context.currentTime;
-    waterfall.gain.gain.setTargetAtTime(strength*.38,now,.18);
-    waterfall.filter.frequency.setTargetAtTime(430+strength*1570,now,.22);
+    const wide=kind==='cascade';
+    waterfall.gain.gain.setTargetAtTime(strength*(wide?.14:.078),now,.18);
+    waterfall.filter.frequency.setTargetAtTime((wide?420:950)+strength*(wide?750:1320),now,.22);
     waterfall.stereo?.pan.setTargetAtTime(pan,now,.18);
   }
 

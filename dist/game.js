@@ -108,7 +108,7 @@ function reset(value) {
   resetPumpTiming();
   slideDirection=0;
   slickContact=null;
-  soundClock={drip:.75,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
+  soundClock={drip:.75,waterDrip:0,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
 function setLineEvent(label) {
@@ -488,6 +488,45 @@ function line(color,x,y,a,b) {
   ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Math.round(y)+.5);
   ctx.lineTo(Math.round(a)+.5,Math.round(b)+.5);ctx.stroke();
 }
+function waterFlow(index,x,top,bottom) {
+  const r=random(index+0x68a3);
+  const style=r();
+  const kind=style<.34?'cascade':style<.69?'stream':'drips';
+  const width=kind==='cascade'?23+Math.floor(r()*20):kind==='stream'?5+Math.floor(r()*6):22+Math.floor(r()*25);
+  return {kind,x,top,bottom,width,phase:r()};
+}
+function paintWaterFlow(flow,t) {
+  const {kind,x,top,bottom,width,phase}=flow;
+  const left=x-width/2;
+  const height=bottom-top;
+  if(kind==='drips') {
+    for(let i=0;i<17;i++) {
+      const lane=(i*37+phase*29)%width;
+      const life=(t*(.48+i%4*.09)+i*.173+phase)%1;
+      const y=top+life*life*height;
+      const length=Math.min(2+Math.floor(life*4),bottom-y);
+      fill(i%5===0?'#acd9d4':'#61929a',left+lane,y,1,length);
+      if(life>.94) fill('#7faab2',left+lane-2,bottom-2,4,1);
+    }
+    return;
+  }
+  const wide=kind==='cascade';
+  fill('#294b58',left-2,top,width+4,height);
+  fill('#396675',left,top,width,height);
+  for(let i=2;i<width;i+=wide?4:2) {
+    fill(i%3===0?'#315564':'#4c7e87',left+i,top,wide?2:1,height);
+  }
+  const streaks=wide?31:12;
+  for(let j=0;j<streaks;j++) {
+    const y=top+(t*(wide?111:88)+j*39+phase*100)%height;
+    fill(j%3?'#63939b':'#9cc6c9',left+(j*13)%width,y,1,Math.min(9+j%11,bottom-y));
+  }
+  for(let j=0;j<(wide?18:8);j++) {
+    const travel=(t*.7+j*.13)%1;
+    const sprayX=left+(j*9)%width+(j%2?-1:1)*travel*(6+j*2);
+    fill('#66939a',sprayX,bottom-3-Math.sin(travel*Math.PI)*(4+j%5),2,1);
+  }
+}
 function backdrop(t) {
   const waterfalls=[];
   const river = H-44;
@@ -513,19 +552,9 @@ function backdrop(t) {
         if(j%4!==0) fill(edge,x+j*4,bank,4,2);
       }
       if(layer===2 && ((i%5)+5)%5===2) {
-        const fx=x+41, lip=top+taper*.72, height=river-lip;
-        waterfalls.push({x:fx+4,top:lip,bottom:river});
-        fill('#294b58',fx-2,lip,13,height);
-        fill('#396675',fx,lip,8,height);
-        fill('#4c7e87',fx+2,lip,2,height);
-        for(let j=0;j<12;j++) {
-          const y=lip+(t*95+j*39)%height;
-          fill(j%3?'#63939b':'#82adb1',fx+j%8,y,1,Math.min(11+j%7,river-y));
-        }
-        for(let j=0;j<9;j++) {
-          const travel=(t*.7+j/9)%1;
-          fill('#66939a',fx+4+(j%2?-1:1)*travel*(6+j*3),river-3-Math.sin(travel*Math.PI)*(4+j%4),2,1);
-        }
+        const flow=waterFlow(i,x+45,top+taper*.72,river);
+        waterfalls.push(flow);
+        paintWaterFlow(flow,t);
       }
       for(let j=0;j<3;j++) {
         const y=top+(t*(30+layer*19)+r()*280)%280;
@@ -947,19 +976,29 @@ function paintShaft(context,shaft,color) {
   context.fill();
 }
 function updateWaterfallAudio(waterfalls) {
-  let nearest=Infinity, pan=0;
+  let nearest=Infinity, selected, pan=0;
   const x=player.x-camera;
   for(const fall of waterfalls) {
     const dx=fall.x-x;
     const dy=player.y-clamp(player.y,fall.top,fall.bottom);
-    const distance=Math.hypot(dx,dy);
+    const distance=Math.hypot(Math.max(0,Math.abs(dx)-fall.width/2),dy);
     if(distance<nearest) {
       nearest=distance;
+      selected=fall;
       pan=clamp(dx/245,-1,1);
     }
   }
   const proximity=mode==='run' ? Math.max(0,1-nearest/290) : 0;
-  caveAudio.setWaterfall(proximity*proximity,proximity>0?pan:0);
+  if(!proximity || selected.kind==='drips') {
+    caveAudio.setWaterfall(0);
+    if(proximity>.08 && time>=soundClock.waterDrip) {
+      const strength=.46*proximity*proximity;
+      caveAudio.play('drip',pan,strength);
+      soundClock.waterDrip=time+.19+(1-proximity)*.66+Math.random()*.19;
+    }
+    return;
+  }
+  caveAudio.setWaterfall(proximity*proximity,pan,selected.kind);
 }
 function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
   lightCtx.globalCompositeOperation='source-over';
