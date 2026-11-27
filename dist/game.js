@@ -13,14 +13,14 @@ const LAST_SOLID_LEDGE = 389;
 const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
 const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 95;
-const START_X = 90, FEET_OFFSET = 15;
+const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
 const keys = new Set();
 let spacePress = null;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
-let mode = 'title', previousMode, lineEvent, lineEventTime;
+let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash;
 let records = [];
 try {
   const saved = JSON.parse(localStorage.getItem('deadfall-scores'));
@@ -77,7 +77,7 @@ function reset(value) {
   rope = null;
   shot = null;
   resetPumpTiming();
-  camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; setLineEvent('');
+  camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
 function setLineEvent(label) {
   lineEvent = label;
@@ -102,8 +102,16 @@ function flyHook(dt) {
   const distance = T.hookSpeed*dt;
   const steps = Math.ceil(distance/2);
   for (let i=0;i<steps;i++) {
-    const x = shot.x+shot.dx*distance/steps, y = shot.y+shot.dy*distance/steps;
+    let x = shot.x+shot.dx*distance/steps, y = shot.y+shot.dy*distance/steps;
     if (solid(x,y)) {
+      let clear=0, blocked=1;
+      for(let j=0;j<5;j++) {
+        const mid=(clear+blocked)/2;
+        if(solid(mix(shot.x,x,mid),mix(shot.y,y,mid))) blocked=mid;
+        else clear=mid;
+      }
+      x=mix(shot.x,x,blocked);
+      y=mix(shot.y,y,blocked);
       const length = Math.hypot(x-player.x,y-player.y);
       rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
       pumps.clear();
@@ -117,10 +125,49 @@ function flyHook(dt) {
   }
   shot.distance += distance;
 }
-function onGround() {
-  const floor=rock(player.x,true);
-  return floor<LAST_SOLID_LEDGE && Math.abs(player.y+FEET_OFFSET-floor)<.5;
+function floorAt(x) {
+  let floor=Infinity;
+  for (const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
+    const height=rock(x+offset,true);
+    if(height<LAST_SOLID_LEDGE) floor=Math.min(floor,height-FEET_OFFSET);
+  }
+  return floor;
 }
+function ceilingAt(x) {
+  return Math.max(rock(x-BODY_RADIUS),rock(x),rock(x+BODY_RADIUS))+8;
+}
+function onGround() {
+  return Math.abs(player.y-floorAt(player.x))<.5;
+}
+function sweepPlayer(fromX,fromY,toX,toY,followFloor=false) {
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(toX-fromX),Math.abs(toY-fromY))/2));
+  const dx=(toX-fromX)/steps,dy=(toY-fromY)/steps;
+  let x=fromX,y=fromY, blockedX=false, blockedY=false;
+  for(let i=0;i<steps;i++) {
+    const nextX=blockedX ? x : x+dx;
+    const nextY=fromY+dy*(i+1);
+    const bottom=floorAt(nextX), top=ceilingAt(nextX);
+    const slopeAllowance=followFloor ? Math.abs(dx)+.05 : .05;
+    if((nextY>bottom && y>bottom+slopeAllowance) || (nextY<top && y<top-.05)) {
+      blockedX=true;
+    } else {
+      x=nextX;
+    }
+    const floor=x===nextX?bottom:floorAt(x);
+    const ceiling=x===nextX?top:ceilingAt(x);
+    if (followFloor && dy>=0 && floor-y<=Math.abs(dx)+.05) {
+      y=floor;
+      blockedY=true;
+    } else {
+      y=clamp(nextY,ceiling,floor);
+      if(y!==nextY) blockedY=true;
+    }
+  }
+  player.x=x;player.y=y;
+  if(blockedX) player.vx=0;
+  if(blockedY && player.vy*(toY-fromY)>0) player.vy=0;
+}
+
 function holdingAim() {
   return spacePress!==null && performance.now()-spacePress.startedAt>=T.aimHoldMs;
 }
@@ -193,6 +240,7 @@ function checkBatCuts() {
       if(!solid(x,y) && batCuts(x,y)) {
         rope=null;
         bufferedPump=null;
+        cutFlash={x,y,at:time};
         setLineEvent('BAT CUT LINE');
         return;
       }
@@ -262,26 +310,18 @@ function step(dt) {
   player.vx *= drag;
   player.vy *= drag;
   player.vy+=T.gravity*dt;
-  player.x+=player.vx*dt; player.y+=player.vy*dt;
+  sweepPlayer(oldX,oldY,oldX+player.vx*dt,oldY+player.vy*dt,grounded);
   flyHook(dt);
-  constrainRope(dt,heldAim && spacePress.aimed);
-  if (player.y<rock(player.x)+8) {
-    if (player.y<rock(oldX)+8) {player.x=oldX;player.vx*=.48;}
-    player.y=rock(player.x)+8;
-    if (player.vy<0) player.vy*=-.18;
-  }
-  const floor=rock(player.x,true);
-  const stepDown=grounded && player.vy>=0 && player.y>=oldY &&
-    floor-oldY-FEET_OFFSET<=Math.abs(player.x-oldX);
-  if (floor<LAST_SOLID_LEDGE && (player.y>floor-FEET_OFFSET || stepDown)) {
-    if (!grounded && oldY>floor-FEET_OFFSET+1) {
-      player.x=oldX;player.vx*=-.18;player.y=oldY;
-    } else {
-      player.y=floor-FEET_OFFSET;
-      player.vy=player.vy>18?-player.vy*.13:Math.min(0,player.vy);
-      if (!grounded || rope) player.vx*=Math.exp(-3*dt);
+  if (rope) {
+    const beforeX=player.x,beforeY=player.y;
+    constrainRope(dt,heldAim && spacePress.aimed);
+    if(player.x!==beforeX || player.y!==beforeY) {
+      sweepPlayer(beforeX,beforeY,player.x,player.y);
+      // Rock can block reeling. Keep enough line to reach the hero on this side.
+      rope.length=Math.max(rope.length,Math.hypot(player.x-rope.x,player.y-rope.y));
     }
   }
+  if (rope && onGround()) player.vx*=Math.exp(-3*dt);
   if (bufferedPump && time>bufferedPump.expires) bufferedPump=null;
   if (rope?.taut && !grounded && swingDirection && time>=leanUntil &&
       Math.abs(player.x-rope.x)<2 && Math.hypot(player.vx,player.vy)<3) {
@@ -599,6 +639,17 @@ function render(t) {
   }
   foreground(t);
   drawCaveLighting(lamp,mushrooms);
+  if(cutFlash) {
+    const age=time-cutFlash.at;
+    if(age<.36) {
+      const cx=cutFlash.x-camera,cy=cutFlash.y;
+      const reach=2+age*37;
+      for(let i=0;i<6;i++) {
+        const angle=i*Math.PI/3+.25;
+        fill(age<.15?'#ffdfa0':'#bf6574',cx+Math.cos(angle)*reach,cy+Math.sin(angle)*reach,2,2);
+      }
+    }
+  }
   const x=player.x-camera,y=player.y;
   const mountX=Math.round(x), mountY=Math.round(y);
   const hook=rope||shot;

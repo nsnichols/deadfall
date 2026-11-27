@@ -10,7 +10,7 @@ The rope is a unilateral distance constraint. It removes outward radial velocity
 
 ## Cavern
 
-A seed determines independent sequential cave chunks. The ceiling provides a continuous chain of targets with jagged outcroppings and stalactites. The lower cave alternates between shelves, stalagmites and wide openings into a fatal abyss. Rock collisions are shared by the hero, hook and terrain renderer. Bats enter after the opening stretch and sever the rope when they cross it. Their density increases with depth.
+A seed determines independent sequential cave chunks. The ceiling provides a continuous chain of targets with jagged outcroppings and stalactites. The lower cave alternates between shelves, stalagmites and wide openings into a fatal abyss. The hero and hook check intermediate positions against the rendered rock during movement. The hook latches at the rock surface, and solid terrain can stop reeling from pulling the hero through it. Bats enter after the opening stretch and sever the rope when they cross it, with a flash at the cut. Their density increases with depth.
 
 ## Art
 
