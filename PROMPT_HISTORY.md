@@ -775,3 +775,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 90c2a50440e15fb1bf2dc40a055ae393d66d749969aae331aadcdc8890651256 -->
 
 > if you're in beat x pts mode, and you actually beat it, there should be some indicator on the screen that you did it. Maybe fireworks or something?
+
+## Prompt 126
+
+<!-- codex-prompt e2fc8e443b1a3b747b8370a8f72c70ba62820e00f606204d65cc3733b19b12f4 -->
+
+> the tremors sound needs work. I needs to be a deep rumble that builds and then tails off
