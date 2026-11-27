@@ -823,3 +823,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 5b171e3c4eed45a3b0af0ee3713804ec07b18a014e5128597e0bf383de7a9737 -->
 
 > push
+
+## Prompt 134
+
+<!-- codex-prompt 030fb2599904db3f6abe3e50bed52c9b64e803a896357d7795d7e9617e754d4b -->
+
+> I want you to do one final thing, and have random ground sections tremble during a tremor and then they should collapse as well leaving nothing behind but a fall into the abyss
