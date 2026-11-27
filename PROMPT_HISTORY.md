@@ -619,3 +619,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt b58c582cf655d27f186b8862542d21af30ef3cb37ceb15d446cbe68fa15d760a -->
 
 > on mobile, make surre that no text is selectable. it keeps highlighting text.
+
+## Prompt 100
+
+<!-- codex-prompt a43aac4fd2f0310e37eed9bd8fc1848bc698366dc4ae1a2b5d25d47edeba9d1d -->
+
+> the ratio feels wrong on my iphone 16 pro still
