@@ -6,7 +6,7 @@ function drawSplash(t) {
   try {
     const x=82, floor=H-116, y=floor-42*3;
     const lamp={
-      x:x+81,y:y+20,angle:-.19+Math.sin(t*.9)*.07,
+      x:x+66,y:y+23,angle:-.19+Math.sin(t*.9)*.07,
       output:.96,reach:680
     };
     backdrop(t);
@@ -42,55 +42,54 @@ function paintSplashLedge(floor) {
 }
 
 const portraitPalette={
-  o:'#111622',h:'#5c4132',H:'#c38b49',L:'#f1c57d',
-  a:'#a4614c',A:'#de9a70',W:'#f8c18d',
-  v:'#203b46',V:'#39697a',T:'#659ba0',
-  r:'#7c3c47',R:'#bc5b55',b:'#293043',B:'#4d5963',m:'#a1a294',
-  g:'#23354c',G:'#598394',q:'#b8e1db'
+  o:'#101621',k:'#674d38',h:'#967149',H:'#c3945e',L:'#ebc590',
+  a:'#785749',A:'#b6886c',g:'#263747',G:'#55747d',q:'#9ab4b2',
+  d:'#213537',v:'#305254',V:'#537e77',T:'#87a598',
+  r:'#643c40',R:'#a46152',b:'#262c35',B:'#47515b',m:'#8c9690'
 };
 const splashSurveyor=[
-  '..........ooooooooo..............',
-  '........ooLLLLLLLLLoo............',
-  '......ooLLLHHHHHHHHHoo...........',
-  '.....oLLHHHHHHHHHHHHHho..........',
-  '.....oLHHHHHHHHHHHHHHHho.........',
-  '....ooHHHHHHHHHHHHHHHhhhoo.......',
-  '....ohhhhhhhhhhhhhhhhhhhHooo.....',
-  '.....ooooooBBBBBBBBBBoooooo......',
-  '.......oaaoogggggggggoaaaao......',
-  '.......oaaooGGGggggggoaaaoo......',
-  '.......oaaaooqqGGgggooAAAAo......',
-  '........oAAAAoooooooAAAAAAao.....',
-  '........oAAAAAAAAAAAAAWWAo......',
-  '.........oAAAAaAAAAAAAaaooo......',
-  '......oooooAAaaaAAAAaaoo.........',
-  '.....obBBVooaaaAAAAaooo..........',
-  '....obVVVVoVroooooVVoo...........',
-  '....obTVVVoVRoVTVTTTVVoo.........',
-  '....obVTVVoVRVVTTTTTVVVo.........',
-  '....obVVVVoVVRVTTTVbVVVoo........',
-  '....obVVVVoVVRVVVVboVVVbbooooo...',
-  '....obVTVVoVVVRVVVoobVVbbbBBbbo..',
-  '....obVVVVoVVVRVTVooobbVVbbbBmo..',
-  '.....obVbooVVVRVVVoooobbbVBBbmo..',
-  '.....oooooVVVRVVVVoo.oooooo......',
-  '.........oVVRVVVVToo.............',
-  '.........oVRVVVTTVo..............',
-  '.........oRVVVVVVVo..............',
-  '.........oRRbbbRRoo..............',
-  '.........oobBBBbboo..............',
-  '.........obBBbbBbo...............',
-  '.........obBVbbBBbo..............',
-  '........obBVboobVBbo.............',
-  '........obBBbo.obVBbo............',
-  '.......obBVbo...obBBbo...........',
-  '.......obBBbo...obBVBoo..........',
-  '.......obbbbo....obBBbbo.........',
-  '.......obBBbbo...obbbbbbo........',
-  '......obBBBBbo...obBBBBbboo......',
-  '......obbbbbbbo..obbbbbbbbo......',
-  '......oBBBBBBBo..oBBBBBBBBo......',
-  '......ooooooooo..oooooooooo......'
+  '.........ooooooo.............',
+  '.......ooHHHHHHHoo...........',
+  '......oHLLLLLLHHHho..........',
+  '.....oHLLHHHHHHHHHho.........',
+  '.....oHHHHHHHHHHHhhho........',
+  '.....ohHHHHHHHHHHHHhoo.......',
+  '.....okkkkkkkkkkkkkkkko......',
+  '......oBBBBBBBBBBBBBBo.......',
+  '......oBBgggggggGGoAao.......',
+  '......oBBgggggGGqoAaao.......',
+  '.......obggGGGogoAAao........',
+  '.......oBooaaaaAAAao.........',
+  '........oaAAAAAaaao..........',
+  '.........oAAAAaaoo...........',
+  '.......ooooaaaaoo............',
+  '.....oooooobaaaooooo.........',
+  '....odVVVVoovVVVVTVo.........',
+  '...odTVVVVvoRVVVTTTVoo.......',
+  '...odVTVVVvoVRVVVVVTVoo......',
+  '...odVVVVVvoVVRVVVVVVVo......',
+  '...odVVVVVvoVVVRVVTTTVVo.....',
+  '...odVVVVVvoVVVVRVVTTVVo.....',
+  '....odVVdvoVVVVRooVVVVoo.....',
+  '....oddddooVVVRVoobVVVbbo....',
+  '.....oooooRVVVVvoobbbbBBoo...',
+  '........oRVVVVVvo..obmmmoo...',
+  '........oRVVVVVvo............',
+  '........orRRmRRvo............',
+  '........oobBBBboo............',
+  '........obBBbBBbo............',
+  '........obBBbBBBbo...........',
+  '.......obBBbbVBBo............',
+  '.......obBBboobVBBo..........',
+  '.......obBBbo.obBBbo.........',
+  '......obBBbbo.obBBbbo........',
+  '......obBBbo...obBBbo........',
+  '......obBBbo...obBBbo........',
+  '......obBBbo...obBBbo........',
+  '.....ooBBbbo...obBBboo.......',
+  '.....obbbbbbbo.obbbbbboo.....',
+  '.....oBBBBBBBo.oBBBBBBBo.....',
+  '.....ooooooooo.ooooooooo.....'
 ];
 function paintSplashSurveyor(x,y,t) {
   ctx.save();
@@ -101,36 +100,29 @@ function paintSplashSurveyor(x,y,t) {
       if(portraitPalette[pixel]) fill(portraitPalette[pixel],col,row,1,1);
     }
   }
-  fill('#473441',24,4,5,5);
-  fill('#d29351',25,5,4,3);
-  fill('#fff1ba',27,6,3,2);
-  fill('#e6c284',25,8,4,1);
-  const angle=-.13;
-  drawLauncher(24,21,angle);
-  const muzzleX=24+Math.cos(angle)*17, muzzleY=21+Math.sin(angle)*17;
-  paintReadyClaw(muzzleX,muzzleY);
-  fill('#76898a',27,22,3,2);
-  fill('#b7c1af',29,22,1,1);
-  fill(Math.sin(t*2)>.55?'#ffdf9f':'#cc8b54',38,18,1,1);
+  fill('#3d3838',19,5,5,4);
+  fill('#bd955e',20,6,3,3);
+  fill('#fff1ba',22,6,2,2);
+  fill('#27323b',22,21,14,5);
+  fill('#697982',24,21,13,3);
+  fill('#a8b0a4',25,21,11,1);
+  fill('#34424f',24,24,8,2);
+  fill('#62564a',24,25,4,3);
+  fill('#b18b60',25,25,2,1);
+  fill('#263039',23,24,3,3);
+  fill('#64757a',23,24,2,1);
+  fill(Math.sin(t*2)>.55?'#f8d796':'#9c7755',32,22,1,1);
+  paintReadyClaw(36,22);
   ctx.restore();
 }
 
 function paintReadyClaw(x,y) {
-  fill('#262b38',x-3,y-3,10,7);
-  fill('#64737b',x-2,y-2,7,5);
-  fill('#d3a268',x-1,y-2,2,5);
-  const fingers=[
-    [3,2,4],[4,3,5],[6,4,5],[8,6,5],[10,8,5],
-    [12,9,5],[14,9,4],[16,8,4],[18,7,3],[19,5,2]
-  ];
+  fill('#393e43',x-1,y-2,4,5);
+  fill('#a78e6d',x,y-2,2,4);
   for(const side of [-1,1]) {
-    for(const [reach,spread,thickness] of fingers) {
-      const edge=side<0 ? y-spread-thickness+1 : y+spread;
-      fill('#29303b',x+reach,edge-1,2,thickness+2);
-      fill('#758891',x+reach,edge,2,thickness);
-      fill('#d0d4cb',x+reach,side<0?edge:edge+thickness-1,2,1);
-    }
-    fill('#e2d8b7',x+20,y+side*5,1,2);
+    fill('#546974',x+2,y+side*2,3,2);
+    fill('#9aaaab',x+4,y+side*4,3,2);
+    fill('#d3d4c3',x+6,y+side*3,1,2);
   }
 }
 
@@ -152,28 +144,12 @@ const stoneLetters={
   V:[27,27,27,27,27,14,4]
 };
 
-function titleMushroom(ctx,x,floor,height,width,palette) {
-  const y=floor-height;
-  ctx.fillStyle='#2b3438';
-  ctx.fillRect(x-1,y+2,3,height-2);
-  ctx.fillStyle=palette.rim;
-  ctx.fillRect(x,y+2,1,height-2);
-  ctx.fillStyle=palette.gills;
-  ctx.fillRect(x-width/2,y+2,width,2);
-  ctx.fillStyle=palette.cap;
-  ctx.fillRect(x-width/2,y,width,2);
-  ctx.fillRect(x-width/2+2,y-2,width-4,2);
-  ctx.fillStyle=`rgb(${palette.glow})`;
-  ctx.fillRect(x-width/2+2,y-3,width-5,1);
-  ctx.fillRect(x-2,y,1,1);
-}
-
 function drawSplashTitle(canvas,headline) {
   const ctx=canvas.getContext('2d');
   const unit=7, left=9, top=15, advance=42;
   canvas.width=headline.length*advance+left*2;
   canvas.height=top+7*unit+7;
-  const faces=['#66666f','#77767d','#8e8886','#9b938b','#6d6d77'];
+  const strata=['#9b9188','#978e87','#8e8682','#89817e','#857d7c','#807a79','#797476'];
   let origin=left;
   for(const [index,letter] of [...headline].entries()) {
     const rows=stoneLetters[letter];
@@ -197,7 +173,7 @@ function drawSplashTitle(canvas,headline) {
         const x=origin+col*unit, y=crown+row*unit;
         const upper=!solid(col,row-1), leftEdge=!solid(col-1,row);
         const lower=!solid(col,row+1), rightEdge=!solid(col+1,row);
-        ctx.fillStyle=faces[vein%faces.length];
+        ctx.fillStyle=strata[row];
         ctx.fillRect(x,y,unit,unit);
         ctx.fillStyle='#baada0';
         if(upper) {
@@ -221,48 +197,24 @@ function drawSplashTitle(canvas,headline) {
           ctx.fillRect(x+unit-1,y+1,1,unit-2);
           if(vein%3===1) ctx.clearRect(x+unit-2,y+3,2,2);
         }
-        ctx.fillStyle=vein%3===0?'#4d4850':'#aaa297';
-        ctx.fillRect(x+1+vein%4,y+1+vein%3,1+(vein%7===0?1:0),1);
-        if(vein<7) {
-          ctx.fillStyle='#514e59';
-          ctx.fillRect(x+1,y+1,1,2);
-          ctx.fillRect(x+2,y+3,2,1);
-          ctx.fillRect(x+4,y+4,1,2);
-          ctx.fillStyle='#aba299';
-          ctx.fillRect(x+5,y+5,1,1);
+        if(vein%3===0) {
+          ctx.fillStyle=vein%2?'#b0a69a':'#645d5d';
+          ctx.fillRect(x+1+vein%5,y+1+vein%4,1,1);
         }
-        ctx.fillStyle=vein%2?'#68676f':'#b0a69a';
-        ctx.fillRect(x+1+(vein*3)%4,y+1+(vein*5)%4,1,1);
+        const fracture=14+(index%3)*5+Math.floor((col*unit)/4);
+        if(fracture>=row*unit && fracture<row*unit+unit-1) {
+          const cutY=crown+fracture;
+          ctx.fillStyle='#625957';
+          ctx.fillRect(x+(col%2),cutY,unit-1,1);
+          ctx.fillStyle='#a79a8e';
+          ctx.fillRect(x+2,cutY+1,unit-3,1);
+        }
         if(upper && leftEdge && vein%2===0) {
           ctx.clearRect(x,y,2,1);
           ctx.clearRect(x,y+1,1,1);
         }
       }
     }
-    if(headline==='DEADFALL') {
-      if(index===1) titleMushroom(ctx,origin+16,crown+3*unit,7,9,mushroomColors[0]);
-      if(index===2) titleMushroom(ctx,origin+14,crown,8,10,mushroomColors[0]);
-      if(index===3) titleShelf(ctx,origin+32,crown+17,12,mushroomColors[1]);
-      if(index===7) titleShelf(ctx,origin+10,crown+32,16,mushroomColors[2]);
-    }
     origin+=advance;
-  }
-}
-
-function titleShelf(ctx,x,y,width,palette) {
-  for(let tier=0;tier<2;tier++) {
-    const size=width-tier*4, top=y+tier*4;
-    ctx.fillStyle=palette.gills;
-    ctx.fillRect(x-3,top+1,size,4);
-    ctx.fillStyle=palette.cap;
-    ctx.fillRect(x-4,top,size,3);
-    ctx.fillStyle=palette.rim;
-    ctx.fillRect(x-2,top-1,size-3,1);
-    ctx.fillStyle=`rgb(${palette.glow})`;
-    ctx.fillRect(x+1,top,size-7,1);
-    for(let rib=3;rib<size-4;rib+=3) {
-      ctx.fillStyle=palette.gills;
-      ctx.fillRect(x+rib,top+2,1,2);
-    }
   }
 }
