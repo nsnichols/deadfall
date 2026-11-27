@@ -769,3 +769,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt cdbed7299699dd039ad127ece7ef86f6cd5485542068ca4816f8be33322504dd -->
 
 > the play this seed link doesn't really make a ton of sense. the share button should just copy that link if on a device that doesn't support sharing
+
+## Prompt 125
+
+<!-- codex-prompt 90c2a50440e15fb1bf2dc40a055ae393d66d749969aae331aadcdc8890651256 -->
+
+> if you're in beat x pts mode, and you actually beat it, there should be some indicator on the screen that you did it. Maybe fireworks or something?
