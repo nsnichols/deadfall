@@ -219,3 +219,5 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
   [data-mobile="true"] #panel{top:45px;bottom:42px}
   [data-mobile="true"][data-screen="title"] #splash-title{width:min(100%,125dvh)}
 }
+
+#share-score{display:block;width:100%;margin-top:8px;border-color:#946e50;color:#f4d7aa}
