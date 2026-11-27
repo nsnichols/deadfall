@@ -48,7 +48,6 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
   border:1px solid #82664f;
   box-shadow:5px 6px #080b137a;
 }
-#panel[data-screen="title"] #message{margin-top:0}
 [data-screen="title"] :is(header,footer),[data-screen="ended"] :is(header,footer){font-synthesis:none;column-gap:12px}
 [data-screen="title"] :is(header,footer) :is(button,kbd),[data-screen="ended"] :is(header,footer) :is(button,kbd){font-family:"Deadfall Pixel",ui-monospace,monospace;font-size:inherit}
 

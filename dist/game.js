@@ -1431,12 +1431,13 @@ function show(next) {
   $('title').textContent=heading;
   if(heading) drawSplashTitle($('splash-title'),heading);
   $('subtitle').hidden=next!=='title';
-  $('message').textContent={
-    title:'Fire from the ledge, then reel in to swing across the abyss.',
+  const message=$('message');
+  message.textContent={
     ended:`You reached ${score()} m in cave ${seed}.`,
     pause:`Cave ${seed} · ${score()} m`,
     scores:records.length?'Best distances on this browser.':'No completed runs yet.'
   }[next]||'';
+  message.hidden=!message.textContent;
   const play=$('play');
   play.textContent=next==='ended'?'Start another run':'Start run';
   if(next==='title' || next==='ended') {
