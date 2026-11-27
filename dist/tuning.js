@@ -2,6 +2,7 @@
 const TUNING = Object.freeze({
   gravity: 440,
   looseRockChance: .32,
+  firstTremor: 1.8,
   tremorInterval: 24,
   tremorVariance: 18,
   tremorWarning: .75,

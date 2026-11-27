@@ -93,10 +93,10 @@ function chunk(i) {
     depth:255+openingRandom()*102
   } : null;
   const looseRandom=random(i+0x327ac);
-  const offset=54+Math.floor(looseRandom()*144);
+  const offset=i===0 ? START_X-29 : 54+Math.floor(looseRandom()*144);
   const segment=Math.floor(offset/32);
-  const loose=i>0 && looseRandom()<T.looseRockChance &&
-    (!opening || Math.abs(offset-opening.center)>opening.halfWidth+9)
+  const loose=i===0 || (i>0 && looseRandom()<T.looseRockChance &&
+    (!opening || Math.abs(offset-opening.center)>opening.halfWidth+9))
     ? {x:i*CELL+offset,y:mix(roof[segment],roof[segment+1],offset/32-segment)-3,
       height:12+Math.floor(looseRandom()*14),radius:5+Math.floor(looseRandom()*4)}
     : null;
@@ -139,7 +139,7 @@ function reset(value) {
   tremor=null;
   fallingRocks=[];
   tremorRandom=random(0x609b);
-  nextTremor=T.tremorInterval+T.tremorVariance*tremorRandom();
+  nextTremor=T.firstTremor;
   pickedMushrooms=new Set();
   soundClock={drip:.75,waterDrip:0,rockfall:8+Math.random()*9,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
@@ -1442,13 +1442,21 @@ function paintHallucination(t,strength) {
 }
 function paintLooseSpike(piece,falling=false) {
   const x=piece.x-camera;
-  const y=piece.y+(tremor && !falling ? Math.round(Math.sin(worldTime*41)) : 0);
+  const y=piece.y;
+  const wobble=falling ? 0 : tremor ?
+    Math.round(Math.sin(worldTime*34)*2) :
+    Math.sin(worldTime*2+piece.x)>.93 ? Math.round(Math.sin(worldTime*25)) : 0;
   for(let row=0;row<piece.height;row+=2) {
     const width=Math.max(1,Math.ceil(piece.radius*(1-row/piece.height)));
-    fill('#424050',x-width,y+row,width*2,2);
-    fill(falling?'#ad8a72':'#77677b',x-width,y+row,Math.max(1,width-1),1);
+    const tip=x+Math.round(wobble*row/piece.height);
+    fill(falling?'#424050':'#292736',tip-width,y+row,width*2,2);
+    if(row%4===0) fill(falling?'#ad8a72':'#544555',tip-width,y+row,Math.max(1,width-1),1);
   }
-  if(!falling) fill('#aa7b63',x-piece.radius,y+2,piece.radius*2,1);
+  if(!falling) {
+    fill('#171824',x-piece.radius+1,y+3,piece.radius,1);
+    fill('#171824',x,y+4,1,2);
+    fill('#171824',x+1,y+6,Math.max(1,piece.radius-3),1);
+  }
 }
 function paintDebris() {
   const first=Math.floor(camera/CELL),last=Math.floor((camera+W)/CELL);
