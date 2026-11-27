@@ -174,7 +174,8 @@ function floorAt(x,fromY=player.y) {
   for(let i=first;i<=last;i++) {
     for(const {caps} of shelfMushrooms(i)) {
       for(const cap of caps) {
-        if(cap.width<22 || Math.abs(x-cap.x)>cap.width/2-1) continue;
+        const reach=(x-cap.wallX)*cap.side;
+        if(cap.overhang<13 || reach<1 || reach>cap.overhang-2) continue;
         const platform=cap.y-cap.depth-FEET_OFFSET;
         // Shelves support a landing from above and let the hero pass underneath.
         if(fromY<=platform+.05) floor=Math.min(floor,platform);
@@ -547,9 +548,9 @@ function backdrop(t) {
   return waterfalls;
 }
 const mushroomColors = [
-  {cap:'#478f54',gills:'#294735',glow:'170,255,147'},
-  {cap:'#bb7450',gills:'#5b3e38',glow:'255,193,111'},
-  {cap:'#689dc6',gills:'#314661',glow:'166,231,255'}
+  {cap:'#478f54',rim:'#8caf6b',gills:'#294735',glow:'170,255,147'},
+  {cap:'#bb7450',rim:'#dba36a',gills:'#5b3e38',glow:'255,193,111'},
+  {cap:'#689dc6',rim:'#9cc4d2',gills:'#314661',glow:'166,231,255'}
 ];
 const SHELF_MUSHROOM_GRADE = Math.tan(80*Math.PI/180);
 
@@ -557,7 +558,7 @@ function growStalkMushroom(world,floor,t,r,color) {
   const width=5+Math.floor(r()*12);
   const phase=r()*Math.PI*2;
   const x=world-camera;
-  const glow=.52+.19*Math.sin(t*2.2+phase);
+  const glow=r()<.33 ? .52+.19*Math.sin(t*2.2+phase) : 0;
   const height=6+Math.floor(r()*12);
   const stemWidth=1+Math.floor(r()*3);
   const bend=Math.round(Math.sin(t*2+phase)*height/11);
@@ -591,16 +592,22 @@ function growShelfMushrooms(index,floor) {
 
     const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
     const phase=r()*Math.PI*2;
-    const width=r()<.53 ? 24+Math.floor(r()*15) : 8+Math.floor(r()*10);
+    const luminous=r()<.33;
+    const overhang=r()<.53 ? 14+Math.floor(r()*6) : 5+Math.floor(r()*5);
+    const wrap=9+Math.floor(r()*10);
     const tiers=2+Math.floor(r()*2);
     const spacing=3+Math.floor(r()*3);
     const caps=[];
     for(let i=0;i<tiers;i++) {
-      const breadth=width-2*i;
-      const x=wallX+i*spacing*run+side*(breadth/2-2);
-      caps.push({x,y:wallY+i*spacing,width:breadth,depth:breadth>=22?5+Math.floor(r()*3):2+Math.floor(r()*3)});
+      const reach=Math.max(4,overhang-2*i);
+      const face=wallX+i*spacing*run;
+      const inset=wrap-i;
+      const x=face+side*(reach-inset)/2;
+      caps.push({x,wallX:face,side,overhang:reach,wrap:inset,
+        y:wallY+i*spacing,width:reach+inset,depth:4+Math.floor(r()*3)});
+
     }
-    mushrooms.push({kind:'shelf',color,phase,caps});
+    mushrooms.push({kind:'shelf',color,phase,luminous,caps});
   }
   return mushrooms;
 }
@@ -627,29 +634,54 @@ function stalkPatches(index,floor,t) {
   }
   return mushrooms;
 }
+function shelfBand(cap,from,to,y,color) {
+  const x1=cap.wallX+cap.side*from, x2=cap.wallX+cap.side*to;
+  fill(color,Math.min(x1,x2),y,Math.abs(x2-x1)+1,1);
+}
+function paintShelfCap(cap,color,glow) {
+  const {y,wrap,depth,overhang,side,wallX}=cap;
+  const top=y-depth;
+  for(let row=0;row<=depth+1;row++) {
+    // A concave attachment extends across the rock, with a rounded lip outside it.
+    const inset=wrap-Math.abs(row-2);
+    const edge=overhang-(row===0?2:row>=depth?row-depth+1:0);
+    const tone=row===0?color.rim:row>=depth?color.gills:color.cap;
+    shelfBand(cap,-inset,edge,top+row,tone);
+  }
+  shelfBand(cap,-wrap+3,overhang-2,top+2,color.rim);
+  if(cap.width>=19) {
+    for(let rib=-wrap+4;rib<overhang-1;rib+=4) {
+      const front=top+depth-1;
+      const start=wallX+side*Math.round(rib*.62);
+      const end=wallX+side*rib;
+      line(color.gills,start,top+3,end,front);
+      fill(color.rim,end+side,front,1,1);
+    }
+  }
+  if(glow) {
+    shelfBand(cap,-wrap+4,overhang-2,top,`rgba(${color.glow},${glow*.8})`);
+  }
+}
 function paintMushroom(mushroom) {
   const {kind,color,glow,stem,caps}=mushroom;
-  if(stem) {
-    for(let row=0;row<stem.height;row++) {
-      const x=stem.x-Math.floor(stem.width/2)+Math.round(stem.bend*(1-row/stem.height));
-      fill(color.gills,x,stem.y+row,stem.width,1);
-      fill(`rgba(${color.glow},${glow*.47})`,x,stem.y+row,1,1);
-    }
+  if(kind==='shelf') {
+    for(let i=caps.length-1;i>=0;i--) paintShelfCap(caps[i],color,glow);
+    return;
+  }
+  for(let row=0;row<stem.height;row++) {
+    const x=stem.x-Math.floor(stem.width/2)+Math.round(stem.bend*(1-row/stem.height));
+    fill(color.gills,x,stem.y+row,stem.width,1);
+    fill(color.rim,x,stem.y+row,1,1);
   }
   for(const {x,y,width,depth} of caps) {
     const left=x-width/2;
     fill(color.gills,left,y,width,2);
     fill(color.cap,left,y-depth+1,width,depth);
-    fill(`rgba(${color.glow},${glow*.74})`,left+1,y-depth,width-2,1);
-    fill(`rgba(${color.glow},${glow+.22})`,x-width*.23,y-depth,Math.max(1,Math.floor(width*.32)),1);
-    if(kind==='shelf' && width>=14) {
-      for(let rib=3;rib<width-2;rib+=4) {
-        fill(color.gills,left+rib,y-depth+2,1,Math.max(1,depth-2));
-        fill(`rgba(${color.glow},${glow*.55})`,left+rib+1,y-depth+2,1,Math.max(1,depth-3));
-      }
-    } else if(width>=10) {
+    fill(color.rim,left+1,y-depth,width-2,1);
+    if(glow) fill(`rgba(${color.glow},${glow+.22})`,x-width*.23,y-depth,Math.max(1,Math.floor(width*.32)),1);
+    if(width>=10) {
       for(let spot=2;spot<width-2;spot+=4) {
-        fill(`rgba(${color.glow},${glow*.82})`,left+spot,y-depth+1+spot%3,spot%2+1,1);
+        fill(color.rim,left+spot,y-depth+1+spot%3,spot%2+1,1);
       }
     }
   }
@@ -692,8 +724,8 @@ function terrain(t) {
     for(const mushroom of shelfMushrooms(i)) {
       mushrooms.push({
         ...mushroom,
-        glow:.53+.15*Math.sin(t*2.2+mushroom.phase),
-        caps:mushroom.caps.map(cap=>({...cap,x:cap.x-camera}))
+        glow:mushroom.luminous ? .53+.15*Math.sin(t*2.2+mushroom.phase) : 0,
+        caps:mushroom.caps.map(cap=>({...cap,x:cap.x-camera,wallX:cap.wallX-camera}))
       });
     }
     mushrooms.push(...stalkPatches(i,floorProfile,t));
@@ -953,6 +985,7 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
     lightCtx.restore();
   }
   for(const {caps,glow} of mushrooms) {
+    if(!glow) continue;
     const cap=caps[0];
     lightFade(cap.x,cap.y,13+cap.width*.85,glow);
   }
@@ -984,7 +1017,9 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t) {
       }
     }
   }
-  for(const mushroom of mushrooms) paintMushroom(mushroom);
+  for(const mushroom of mushrooms) {
+    if(mushroom.glow) paintMushroom(mushroom);
+  }
 }
 function render(t) {
   const waterfalls=backdrop(t);
@@ -999,6 +1034,9 @@ function render(t) {
     fill('#311a34',x-9,y+flap,5,3);fill('#61324c',x-5,y-1,10,4);
     fill('#311a34',x+4,y+flap,5,3);fill('#bd6378',x-2,y-3,4,5);
     batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
+  }
+  for(const mushroom of mushrooms) {
+    if(!mushroom.glow) paintMushroom(mushroom);
   }
   foreground(t);
   drawCaveLighting(lamp,mushrooms,riverGlow(t),roofShafts(),t);
