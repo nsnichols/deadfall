@@ -339,6 +339,7 @@ function applyPump(direction) {
   const side=dy<0?-1:1;
   const tx=dy/radius*side, ty=-dx/radius*side;
   const tangentSpeed=player.vx*tx+player.vy*ty;
+  if(direction*tangentSpeed < -1e-8) return;
   const boost=1-clamp(Math.abs(tangentSpeed)/T.pumpBoostSpeed,0,1);
   let multiplier=1;
   if (direction===swingDirection && time<=pumpTiming.until && pumpTiming.lastTurn!==pumpTiming.turn) {
