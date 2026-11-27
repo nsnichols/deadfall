@@ -569,24 +569,16 @@ function spire(offset,center,width) {
   const slope=Math.max(0,1-Math.abs(offset-center)/width);
   return slope*slope;
 }
-function paintJellyfish(x,y,t,phase,size) {
-  const pulse=(1+Math.sin(t*2.15+phase))/2;
-  const radius=Math.round(size*(.78+pulse*.23));
-  const depth=Math.round(size*.62+(1-pulse)*3);
-  for(let row=-depth;row<=0;row++) {
-    const curve=1+(row/depth)*.94;
-    const half=Math.max(1,Math.round(Math.sqrt(curve)*radius));
-    fill(row< -depth+2?'#a3b9c7':'#69869c',x-half,y+row,half*2,1);
-    if(row>-depth+2 && row<-1) fill('#899bb4',x-half+2,y+row,Math.max(1,half),1);
-  }
-  fill('#cadbd0',x-radius+2,y,radius*2-3,2);
-  for(let thread=-2;thread<=2;thread++) {
-    const length=size+9-Math.abs(thread)*3;
-    for(let row=1;row<=length;row++) {
-      const drift=Math.sin(t*1.7+phase+row*.34+thread*.85)*(2+row*.14);
-      const root=x+thread*radius*.31+drift;
-      fill(row<5?'#aecbbd':'#8499b6',root,y+row,thread===0?2:1,1);
-    }
+function paintDriftingForm(x,y,t,phase,size) {
+  for(let row=-size;row<=size;row+=2) {
+    const shape=Math.sqrt(Math.max(0,1-(row/size)**2));
+    const fold=Math.sin(row*.23+t*2+phase);
+    const shift=Math.sin(row*.17-t*1.4+phase)*size*.43;
+    const half=Math.round(shape*size*(.92+fold*.33));
+    if(half<1) continue;
+    const tone=fold>.24?'#8995a6':fold<-.22?'#596c85':'#726f87';
+    fill(tone,x+shift-half,y+row,half*2,2);
+    if(fold>.38) fill('#9ea6af',x+shift-half*.66,y+row,Math.max(1,half*.95),1);
   }
 }
 function apparitions(t,strength,layer,scroll) {
@@ -637,7 +629,7 @@ function apparitions(t,strength,layer,scroll) {
       for(let j=0;j<3;j++) {
         const drift=Math.sin(t*.86+j+phase)*9;
         const rise=Math.sin(t*1.35+j*.9+phase)*13;
-        paintJellyfish(j*34-33+drift,rise,t,phase+j*1.2,11+j%2*5);
+        paintDriftingForm(j*24-25+drift,rise,t,phase+j*1.2,12+j%2*6);
       }
     }
     ctx.restore();
@@ -656,7 +648,6 @@ function backdrop(t,strength=0) {
     const bandHue=hue+52+layer*113;
     const color=tripColor(['#172938','#1b3141','#233b48'][layer],bandHue,.19+layer*.06,strength);
     const edge=tripColor(['#233947','#2a4250','#314b57'][layer],bandHue+38,.34+layer*.08,strength);
-    const echo=tripColor('#233b48',bandHue+105,.65,strength);
     for (let i=start;i<=end;i++) {
       const r=random(i+300+layer*91);
       const x=i*span-scroll, top=21+r()*35, base=river-82+r()*63;
@@ -672,10 +663,6 @@ function backdrop(t,strength=0) {
         rims.push(rim);
         fill(color,x+j*4,bank,4,H-bank);
         if(j%4!==0) fill(edge,x+j*4,bank,4,2);
-        if(strength>.03) {
-          const ripple=Math.round(Math.sin(j*.26+t*1.8+i*.61)*6);
-          fill(echo,x+j*4,bank+10+layer*7+ripple,4,1);
-        }
       }
       if(layer===2 && ((i%5)+5)%5===2) {
         const flow=waterFlow(i,x+45,river,rims[11]);
@@ -686,10 +673,6 @@ function backdrop(t,strength=0) {
         const rim=rims[j];
         fill(color,x+j*4,0,4,rim);
         fill(edge,x+j*4,rim-2,4,2);
-        if(strength>.03) {
-          const wave=Math.round(Math.sin(j*.36-t*2.2+i*.4)*5);
-          fill(echo,x+j*4,rim-9-layer*4-wave,4,1);
-        }
       }
       for(let j=0;j<3;j++) {
         const y=top+(t*(30+layer*19)+r()*280)%280;
@@ -984,7 +967,6 @@ function foreground(t,strength=0) {
   const hue=mineralShift(t)+98;
   const upper=tripColor('#080e18',hue,.19,strength);
   const lower=tripColor('#090f19',hue+138,.22,strength);
-  const contour=tripColor('#314953',hue+80,.70,strength);
   const drip=tripColor('#8fc9c9',hue+216,.79,strength);
   for(let i=Math.floor(scroll/160)-1;i<=Math.floor((scroll+W)/160)+1;i++) {
     const r=random(i+9000);
@@ -996,10 +978,6 @@ function foreground(t,strength=0) {
       const base=H-5-Math.floor(lowerHeight*spire(j,10-tip,5));
       fill(upper,x+j*5,0,5,rim);
       fill(lower,x+55+j*5,base,5,H-base);
-      if(strength>.03) {
-        fill(contour,x+j*5,rim-2,5,2);
-        fill(contour,x+55+j*5,base,5,2);
-      }
     }
     const y=height+(t*105+i*43%130)%290;
     fill(drip,x+4,y,2,5);
@@ -1272,40 +1250,60 @@ const batWing = [
   [4,-2,7],[6,-4,8],[8,-6,6],[10,-7,5],
   [12,-7,6],[14,-6,3],[16,-5,2]
 ];
-function paintBat(x,y,t,phase,strength=0,rim=false) {
+function paintBat(t,phase,strength,light) {
+  const shade=(color)=>{
+    const rgb=Number.parseInt(color.slice(1),16);
+    const channels=[16,8,0].map(shift=>Math.round(((rgb>>shift)&255)*light));
+    return `rgb(${channels.join(',')})`;
+  };
   const beat=Math.sin(t*19+phase);
+  if(!strength) {
+    const flap=Math.round(beat*5), wing=shade('#311a34');
+    fill(wing,-9,flap,5,3);
+    fill(wing,4,flap,5,3);
+    fill(shade('#61324c'),-5,-1,10,4);
+    fill(shade('#bd6378'),-2,-3,4,5);
+    fill(shade('#ffd09c'),1,-1,1,1);
+    return;
+  }
+  const wing=shade('#28172e'), membrane=shade('#673349');
   for(const side of [-1,1]) {
     for(const [span,edge,depth] of batWing) {
       const flex=Math.round(beat*span*.48);
-      const wx=x+(side<0?-span-1:span);
-      const wy=y+edge+flex;
-      if(rim) {
-        fill('#bf8694',wx,wy,2,1);
-        if(span===10 || span===16) fill('#b89496',wx,wy-1,1,2);
-      } else {
-        fill('#28172e',wx,wy,2,depth+2);
-        fill('#673349',wx,wy+1,2,Math.max(1,depth-1));
-        if(span%4===0) fill('#a15a67',wx,wy,2,1);
-      }
+      const x=side<0?-span-1:span, y=edge+flex;
+      fill(wing,x,y,2,depth+2);
+      fill(membrane,x,y+1,2,Math.max(1,depth-1));
     }
   }
   const fang=3+Math.round(strength*3);
-  if(!rim) {
-    fill('#2d192d',x-5,y-4,11,10);
-    fill('#774053',x-4,y-4,9,7);
-    fill('#864c5a',x-3,y+2,7,4);
-    fill('#321b30',x-3,y+3,7,2);
-  }
+  fill(shade('#2d192d'),-5,-4,11,10);
+  fill(shade('#774053'),-4,-4,9,7);
+  fill(shade('#864c5a'),-3,2,7,4);
+  fill(shade('#321b30'),-3,3,7,2);
+  const ear=shade('#995263'), eye=shade('#ed6d72'), tooth=shade('#d7b891');
   for(const side of [-1,1]) {
-    const ear=x+(side<0?-6:5);
-    fill(rim?'#b7788b':'#995263',ear,y-9,2,5);
-    fill(rim?'#ba8495':'#744157',ear-side,y-7,2,4);
-    fill('#ed4b57',x+side*3,y-2,2,1);
-    fill('#ffd39c',x+side*3,y-2,1,1);
-    fill('#f1d2a2',x+side*2,y+4,1,fang);
+    fill(ear,side<0?-6:5,-9,2,5);
+    fill(eye,side*3,-2,2,1);
+    fill(tooth,side*2,4,1,fang);
   }
-  fill('#ad6e75',x-1,y+1,3,2);
-  fill('#623046',x-1,y+2,3,1);
+  fill(shade('#ad6e75'),-1,1,3,2);
+}
+function paintBats(t,strength,lamp) {
+  const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
+  for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
+    const [world,y]=batPosition(b,t),x=world-camera;
+    if(solid(world,y)) continue;
+    const dx=x-lamp.x,dy=y-lamp.y;
+    const distance=Math.hypot(dx,dy);
+    const beam=dx*Math.cos(lamp.angle)+dy*Math.sin(lamp.angle)>distance*.88;
+    const light=clamp(.56+(beam?.47:.20)*Math.max(0,1-distance/300)+strength*.12,0,1);
+    const scale=1+strength*(.40+Math.sin(t*3+b[2])*.13);
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    ctx.scale(scale,scale);
+    paintBat(t,b[2],strength,light);
+    ctx.restore();
+  }
 }
 function paintHallucination(t,strength) {
   if(!strength) return;
@@ -1318,6 +1316,21 @@ function paintHallucination(t,strength) {
   wash.addColorStop(.65,`hsla(${hue+52},66%,47%,${(.12+pulse*.11)*strength})`);
   wash.addColorStop(1,`hsla(${hue},68%,52%,${.29*strength})`);
   fill(wash,0,0,W,H);
+  const elapsed=(T.hallucinationDuration-hallucinationUntil+time)*.5;
+  const cycle=Math.floor(elapsed/3.35);
+  const moment=elapsed-cycle*3.35-.55;
+  if(moment>0 && moment<.82) {
+    const flicker=Math.sin(Math.PI*moment/.82)**2*strength;
+    const r=random(cycle+0x76d3);
+    const x=W*(.23+r()*.54), y=H*(.22+r()*.55);
+    const color=['108,169,172','204,143,95','167,113,154'][cycle%3];
+    const radius=W*.46;
+    const flash=ctx.createRadialGradient(x,y,15,x,y,radius);
+    flash.addColorStop(0,`rgba(${color},${flicker*.48})`);
+    flash.addColorStop(.4,`rgba(${color},${flicker*.24})`);
+    flash.addColorStop(1,`rgba(${color},0)`);
+    fill(flash,x-radius,y-radius,radius*2,radius*2);
+  }
   ctx.restore();
 }
 function render(t,sceneryTime=t) {
@@ -1325,31 +1338,10 @@ function render(t,sceneryTime=t) {
   const waterfalls=backdrop(sceneryTime,strength);
   const mushrooms=terrain(sceneryTime,strength);
   const lamp=helmetLamp(t);
-  const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
-  const nearBats=[];
-  for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
-    const [world,y]=batPosition(b,sceneryTime),x=world-camera;
-    if(solid(world,y)) continue;
-    const scale=1+strength*(.48+Math.sin(sceneryTime*3+b[2])*.17);
-    ctx.save();
-    ctx.translate(Math.round(x),Math.round(y));
-    ctx.scale(scale,scale);
-    paintBat(0,0,sceneryTime,b[2],strength);
-    ctx.restore();
-    const distance=Math.hypot(world-player.x,y-player.y);
-    if(distance<320) nearBats.push({x,y,distance,scale,phase:b[2]});
-  }
   foreground(sceneryTime,strength);
   drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength);
   paintHallucination(sceneryTime,strength);
-  for(const {x,y,distance,scale,phase} of nearBats) {
-    ctx.save();
-    ctx.translate(Math.round(x),Math.round(y));
-    ctx.scale(scale,scale);
-    ctx.globalAlpha=.72*Math.pow(1-distance/320,.58);
-    paintBat(0,0,sceneryTime,phase,strength,true);
-    ctx.restore();
-  }
+  paintBats(sceneryTime,strength,lamp);
   if(cutFlash) {
     const age=worldTime-cutFlash.at;
     if(age<.36) {
