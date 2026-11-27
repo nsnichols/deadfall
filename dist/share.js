@@ -55,33 +55,53 @@ function drawScoreCard(result,url) {
 }
 
 const shareScore=$('share-score');
-const replaySeedLink=$('replay-seed');
 let sharedImage=null;
 
 document.addEventListener('deadfall-screen',async()=>{
-  shareScore.hidden=replaySeedLink.hidden=mode!=='ended' || !lastRun;
-  shareScore.disabled=true;
+  shareScore.hidden=mode!=='ended' || !lastRun;
+  shareScore.textContent='Share score';
   sharedImage=null;
-  if(mode!=='ended' || !lastRun) return;
+  if(shareScore.hidden || !navigator.share || !navigator.canShare) return;
   const result=lastRun;
-  const url=replayUrl(result);
-  replaySeedLink.href=url;
   try {
     await document.fonts?.load('24px "Deadfall Pixel"');
   } catch {}
   if(mode!=='ended' || lastRun!==result) return;
-  drawScoreCard(result,url).toBlob(blob=>{
+  drawScoreCard(result,replayUrl(result)).toBlob(blob=>{
     if(!blob || mode!=='ended' || lastRun!==result) return;
     sharedImage=new File([blob],'deadfall-score.png',{type:'image/png'});
-    shareScore.disabled=false;
   },'image/png');
 });
 
+async function copyChallengeLink(url) {
+  try {
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    const field=document.createElement('textarea');
+    field.value=url;
+    field.readOnly=true;
+    field.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.append(field);
+    try {
+      field.select();
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      shareScore.focus({preventScroll:true});
+    }
+  }
+}
+
 shareScore.onclick=async()=>{
-  const file=sharedImage;
-  if(!file) return;
-  const payload={files:[file],url:replaySeedLink.href};
-  if(navigator.share && navigator.canShare?.(payload)) {
+  const result=lastRun;
+  if(mode!=='ended' || !result) return;
+  const url=replayUrl(result);
+  const withImage={files:[sharedImage],url};
+  const payload=sharedImage && navigator.canShare(withImage) ? withImage : {url};
+  if(navigator.share && (navigator.canShare?.(payload) ?? true)) {
     try {
       await navigator.share(payload);
       return;
@@ -89,10 +109,9 @@ shareScore.onclick=async()=>{
       if(error.name==='AbortError') return;
     }
   }
-  const url=URL.createObjectURL(file);
-  const download=document.createElement('a');
-  download.href=url;
-  download.download=file.name;
-  download.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(mode!=='ended' || lastRun!==result) return;
+  const copied=await copyChallengeLink(url);
+  if(mode!=='ended' || lastRun!==result) return;
+  if(copied) shareScore.textContent='Link copied';
+  else window.prompt('Copy this challenge link',url);
 };
