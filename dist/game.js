@@ -20,6 +20,7 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
+let soundClock;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash;
 let records = [];
 try {
@@ -77,6 +78,7 @@ function reset(value) {
   rope = null;
   shot = null;
   resetPumpTiming();
+  soundClock={drip:.75,bat:0,reel:0,aim:0,stride:0};
   camera = START_X-158; peak = START_X; aimPitch = -0.55; facing = 1; pumps = new Set(); swingDirection = 0; bufferedPump = null; leanDirection = leanUntil = lean = 0; time = 0; cutFlash=null; setLineEvent('');
 }
 function setLineEvent(label) {
@@ -90,11 +92,13 @@ function fire() {
   bufferedPump = null;
   if (rope || shot) {
     setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
+    caveAudio.play(rope ? 'release' : 'cancel');
     rope = shot = null;
     return;
   }
   setLineEvent('');
   const heading=aimHeading();
+  caveAudio.play('fire');
   shot = {x:player.x,y:player.y,dx:Math.cos(heading),dy:Math.sin(heading),distance:0};
 }
 function flyHook(dt) {
@@ -113,6 +117,7 @@ function flyHook(dt) {
       x=mix(shot.x,x,blocked);
       y=mix(shot.y,y,blocked);
       const length = Math.hypot(x-player.x,y-player.y);
+      caveAudio.play('latch',(x-player.x)/320);
       rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
       pumps.clear();
       bufferedPump = null;
@@ -241,6 +246,7 @@ function checkBatCuts() {
         rope=null;
         bufferedPump=null;
         cutFlash={x,y,at:time};
+        caveAudio.play('cut',(x-player.x)/320);
         setLineEvent('BAT CUT LINE');
         return;
       }
@@ -272,6 +278,7 @@ function applyPump(direction) {
   // An impulse-induced reversal keeps the current pump allowance.
   if(nextDirection && nextDirection!==previousDirection) swingDirection=nextDirection;
   pumps.add(direction);
+  caveAudio.play('pump',direction*.2,multiplier>1 ? 1.2 : .85);
   leanDirection=-direction;
   leanUntil=time+T.pumpPoseTime;
 }
@@ -281,10 +288,60 @@ function requestPump(direction) {
     speed<=T.pumpBufferSpeed && (player.x-rope.x)*swingDirection>0;
   if (approachingTurn && (speed>=T.swingReversalSpeed || pumps.has(direction))) {
     bufferedPump={direction, expires:time+T.pumpBufferTime};
+    caveAudio.play('readyPump',direction*.2);
     leanDirection=-direction;
     leanUntil=time+T.pumpPoseTime;
   } else if (!pumps.has(direction)) {
     applyPump(direction);
+  }
+}
+function face(direction) {
+  if (facing===direction) return;
+  facing=direction;
+  caveAudio.play('turn',direction*.18);
+}
+function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
+  const landed=onGround();
+  if (landed && !grounded && fallSpeed>35) {
+    caveAudio.play('land',0,clamp(fallSpeed/180,.44,1));
+  }
+  if (landed && grounded && !rope) {
+    soundClock.stride+=Math.abs(player.x-oldX);
+    if (soundClock.stride>=21) {
+      caveAudio.play('walk',facing*.14);
+      soundClock.stride-=21;
+    }
+  } else soundClock.stride=0;
+
+  if (rope && time>=soundClock.reel && Math.abs(rope.length-previousLength)>.1) {
+    caveAudio.play(rope.length<previousLength?'reelIn':'reelOut');
+    soundClock.reel=time+.095;
+  }
+  if (time>=soundClock.drip) {
+    caveAudio.play('drip',Math.random()*1.6-.8,.65+Math.random()*.35);
+    soundClock.drip=time+.95+Math.random()*2.25;
+  }
+  if (time<soundClock.bat) return;
+  const range=300;
+  soundClock.bat=time+.25;
+  let nearest=null;
+  let closest=range;
+  const margin=range+BAT_SWAY;
+  const start=Math.max(Math.ceil(T.batStart/CELL),Math.floor((player.x-margin)/CELL));
+  const end=Math.floor((player.x+margin)/CELL);
+  for(let i=start;i<=end;i++) {
+    for(const bat of chunk(i).bats) {
+      const [x,y]=batPosition(bat,time);
+      const distance=Math.hypot(x-player.x,y-player.y);
+      if(distance<closest && !solid(x,y)) {
+        closest=distance;
+        nearest=x;
+      }
+    }
+  }
+  if (nearest!==null) {
+    caveAudio.play('bat',(nearest-player.x)/range*1.5,1.15-closest/range*.75);
+    soundClock.bat=time+.64+closest/range*.85;
   }
 }
 function step(dt) {
@@ -299,8 +356,13 @@ function step(dt) {
     const tilt=Number(aimKey('ArrowDown',heldAim))-Number(aimKey('ArrowUp',heldAim));
     const turn=Number(aimKey('ArrowRight',heldAim))-Number(aimKey('ArrowLeft',heldAim));
     if (heldAim && (tilt || turn)) spacePress.aimed=true;
-    aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
-    if(turn) facing=turn;
+    const pitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
+    if (pitch!==aimPitch && time>=soundClock.aim) {
+      caveAudio.play('aim',facing*.12);
+      soundClock.aim=time+.13;
+    }
+    aimPitch=pitch;
+    if(turn) face(turn);
   }
   if (grounded && !rope && player.vy>=0) {
     player.vx=heldAim ? 0 : horizontal*T.walkSpeed;
@@ -310,6 +372,8 @@ function step(dt) {
   player.vx *= drag;
   player.vy *= drag;
   player.vy+=T.gravity*dt;
+  const fallSpeed=player.vy;
+  const previousLength=rope?.length;
   sweepPlayer(oldX,oldY,oldX+player.vx*dt,oldY+player.vy*dt,grounded);
   flyHook(dt);
   if (rope) {
@@ -342,6 +406,7 @@ function step(dt) {
     }
   }
   checkBatCuts();
+  updateRunAudio(oldX,grounded,fallSpeed,previousLength);
   peak=Math.max(peak,player.x);
   camera=mix(camera,player.x-158,1-Math.exp(-5*dt));
   if (player.y>=FALL_LIMIT) finish();
@@ -629,16 +694,23 @@ function render(t) {
   const mushrooms=terrain(t);
   const lamp=helmetLamp(t);
   const start=Math.floor(camera/CELL)-1,end=Math.floor((camera+W)/CELL)+1;
+  const batEyes=[];
   for(let i=start;i<=end;i++) for(const b of chunk(i).bats) {
     const [world,y]=batPosition(b,t),x=world-camera;
     if(solid(world,y)) continue;
     const flap=Math.round(Math.sin(t*20+b[2])*5);
     fill('#311a34',x-9,y+flap,5,3);fill('#61324c',x-5,y-1,10,4);
     fill('#311a34',x+4,y+flap,5,3);fill('#bd6378',x-2,y-3,4,5);
-    fill('#ffd09c',x+1,y-1,1,1);
+    batEyes.push([x,y,Math.hypot(world-player.x,y-player.y)]);
   }
   foreground(t);
   drawCaveLighting(lamp,mushrooms);
+  for(const [x,y,distance] of batEyes) {
+    if(distance>300) continue;
+    const glow=clamp(1-distance/360,.2,1);
+    fill(`rgba(236,105,112,${glow})`,x-2,y-2,1,1);
+    fill(`rgba(255,197,144,${glow})`,x+1,y-2,1,1);
+  }
   if(cutFlash) {
     const age=time-cutFlash.at;
     if(age<.36) {
@@ -689,6 +761,7 @@ function render(t) {
 }
 function score() {return Math.floor((peak-START_X)/10);}
 function finish() {
+  caveAudio.play('fall');
   records.push({seed,distance:score()});
   records.sort((a,b)=>b.distance-a.distance);
   records=records.slice(0,10);
@@ -696,6 +769,7 @@ function finish() {
   show('ended');
 }
 function show(next) {
+  if(next==='pause' || next==='scores') caveAudio.play('menu');
   mode=next;keys.clear();spacePress=null;
   $('panel').hidden=next==='run';
   $('launch').hidden=next==='scores' || next==='pause';
@@ -722,24 +796,44 @@ function show(next) {
 $('launch').addEventListener('submit',e=>{
   e.preventDefault();
   const value=$('seed').value.trim()||'IRON-87';
+  caveAudio.unlock();
   $('seed').value=value;reset(value);show('run');
+  caveAudio.play('start');
 });
 $('shuffle').onclick=()=>{
+  caveAudio.unlock();
+  caveAudio.play('menu');
   $('seed').value=crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase();
   reset($('seed').value);
 };
-$('scores').onclick=()=>{previousMode=mode==='run'?'pause':mode;show('scores');};
-$('back').onclick=()=>show(mode==='pause'?'run':previousMode);
+$('scores').onclick=()=>{
+  caveAudio.unlock();previousMode=mode==='run'?'pause':mode;show('scores');
+};
+function updateMuteButton() {
+  $('mute').textContent=caveAudio.muted?'Sound off':'Sound on';
+  $('mute').setAttribute('aria-pressed',String(!caveAudio.muted));
+}
+$('mute').onclick=()=>{
+  caveAudio.toggle();updateMuteButton();caveAudio.play('menu');
+};
+updateMuteButton();
+function goBack() {
+  caveAudio.unlock();
+  const next=mode==='pause'?'run':previousMode;
+  show(next);
+  if(next!=='pause') caveAudio.play('menu');
+}
+$('back').onclick=goBack;
 window.addEventListener('keydown',e=>{
   const {key}=e;
   if(key==='Escape') {
     if(mode==='run') show('pause');
-    else if(mode==='pause') show('run');
-    else if(mode==='scores') show(previousMode);
+    else if(mode==='pause' || mode==='scores') goBack();
     return;
   }
   if(mode!=='run' || ![' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
   e.preventDefault();
+  if(!e.repeat) caveAudio.unlock();
   if(key===' ') {
     if(!e.repeat && spacePress===null) {
       spacePress={startedAt:performance.now(),preHeldArrows:new Set(keys),aimed:false};
@@ -751,7 +845,7 @@ window.addEventListener('keydown',e=>{
   if(holdingAim() && aimKey(key,true)) spacePress.aimed=true;
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
-    if(aimingControls()) facing=direction;
+    if(aimingControls()) face(direction);
     else if(rope) requestPump(direction);
   }
 });
