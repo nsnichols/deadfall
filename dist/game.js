@@ -49,9 +49,9 @@ function chunk(i) {
   if (chunks.has(i)) return chunks.get(i);
   const r = random(i);
   const edge = (n) => 40 + random(n)() * 42;
-  const roof = [edge(i), 42+r()*44, 63+r()*38, 40+r()*30, 50+r()*56, 40+r()*36, 51+r()*35, 41+r()*40, edge(i+1)];
+  const roof = [edge(i), 23+r()*54, 78+r()*29, 16+r()*46, 72+r()*35, 19+r()*44, 62+r()*45, 30+r()*51, edge(i+1)];
   const shelf = r() < .61;
-  const floor = shelf ? [480, 475, 380-r()*48, 322-r()*27, 344-r()*53, 302-r()*24, 352-r()*42, 470, 480] : Array(9).fill(480);
+  const floor = shelf ? [480, 475, 373-r()*82, 349-r()*35, 339-r()*111, 318-r()*32, 367-r()*75, 470, 480] : Array(9).fill(480);
   if (i===0) floor.splice(0,floor.length,480,194,194,194,480,480,480,480,480);
   const bats = [];
   const quietChunk = (i+(hash>>>0)%4)%4===0;
@@ -507,16 +507,19 @@ function line(color,x,y,a,b) {
   ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Math.round(y)+.5);
   ctx.lineTo(Math.round(a)+.5,Math.round(b)+.5);ctx.stroke();
 }
+function mineralShift(t) {
+  return Math.sin(t*1.14)*31+Math.sin(t*.53+1)*17;
+}
 function tripColor(base,hue,light,strength) {
   if(!strength) return base;
   const h=((hue%360)+360)%360/30;
-  const chroma=.91*Math.min(light,1-light);
+  const chroma=.61*Math.min(light,1-light);
   const rgb=Number.parseInt(base.slice(1),16);
   const channels=[0,8,4].map((offset,index)=>{
     const k=(offset+h)%12;
     const psychedelic=(light-chroma*Math.max(-1,Math.min(k-3,9-k,1)))*255;
     const normal=(rgb>>(16-index*8))&255;
-    return Math.round(mix(normal,psychedelic,strength));
+    return Math.round(mix(normal,psychedelic,strength*.72));
   });
   return `rgb(${channels.join(',')})`;
 }
@@ -531,7 +534,7 @@ function paintWaterFlow(flow,t,strength=0) {
   const {kind,x,top,bottom,width,phase}=flow;
   const left=x-width/2;
   const height=bottom-top;
-  const hue=175+t*67;
+  const hue=175+mineralShift(t);
   const body=tripColor('#396675',hue,.39,strength);
   const streak=tripColor('#63939b',hue+69,.62,strength);
   if(kind==='drips') {
@@ -562,10 +565,74 @@ function paintWaterFlow(flow,t,strength=0) {
     fill('#66939a',sprayX,bottom-3-Math.sin(travel*Math.PI)*(4+j%5),2,1);
   }
 }
+function spire(offset,center,width) {
+  const slope=Math.max(0,1-Math.abs(offset-center)/width);
+  return slope*slope;
+}
+function apparitions(t,strength,layer,scroll) {
+  if(!strength || layer===2) return;
+  const spacing=layer===0?650:495;
+  const first=Math.floor(scroll/spacing)-1,last=Math.ceil((scroll+W)/spacing);
+  for(let i=first;i<=last;i++) {
+    const r=random(i+0x83b2+layer*177);
+    const kind=Math.floor(r()*3), phase=r()*Math.PI*2;
+    const x=i*spacing-scroll+spacing*(.22+r()*.55)+Math.sin(t*.65+phase)*21;
+    const y=131+r()*107+Math.sin(t*1.15+phase)*12;
+    if(x<-110 || x>W+110) continue;
+    const pulse=(1+Math.sin(t*.83+phase))/2;
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    ctx.globalAlpha=strength*(.20+.52*pulse);
+    if(kind===0) {
+      // A floating stone mask leaves fragments of its expression behind.
+      for(let j=0;j<14;j++) {
+        const half=11+Math.round(Math.sin(j*Math.PI/15)*28);
+        const row=j*3-23;
+        fill(j%4===0?'#62768b':'#354858',-half,row,half*2,3);
+        fill('#748297',-half+2,row,3,2);
+      }
+      fill('#283547',-28,-7,22,10);
+      fill('#283547',9,-10,19,10);
+      ctx.globalAlpha=strength*(.63+.24*pulse);
+      fill('#c3e4bc',-23,-7,13,3);
+      fill('#d3e5bb',13,-9,10,3);
+      for(let j=-7;j<=7;j++) {
+        const smile=14-Math.round(j*j*.29);
+        fill('#8c5f7e',j*4-2,smile-2,4,5);
+        if(j%2!==0) fill('#e4d3a2',j*4-2,smile,2,2);
+      }
+    } else if(kind===1) {
+      // A long ribbon swims through the rock shadow, led by two lantern eyes.
+      for(let j=0;j<26;j++) {
+        const curve=Math.round(Math.sin(j*.37-t*2+phase)*(7+j*.28));
+        const px=j*4-58, thickness=2+Math.floor(j/5);
+        fill(j%5===0?'#8a8f87':'#586a83',px,curve,4,thickness);
+        if(j%3===0) fill('#97b4a8',px,curve+thickness,4,1);
+      }
+      const head=Math.round(Math.sin(25*.37-t*2+phase)*14);
+      fill('#746780',43,head-4,14,12);
+      fill('#c5dca9',48,head-2,3,4);
+      fill('#ecd6a6',54,head,2,3);
+    } else {
+      // Umbrellas heel over as their stems trail upward like loose strings.
+      for(let j=0;j<5;j++) {
+        const px=j*20-42;
+        const bob=Math.round(Math.sin(t*1.4+j*.78+phase)*12);
+        fill('#82928e',px-6,bob,14,3);
+        fill(j%2?'#8c728a':'#708298',px-10,bob+3,21,5);
+        fill('#b7b69f',px-7,bob+7,16,2);
+        const drift=Math.round(Math.sin(t*1.3+j)*9);
+        line('#ad9daf',px,bob+7,px+drift,bob+22+j%3*4);
+        fill('#d1c69e',px+drift,bob+22+j%3*4,2,2);
+      }
+    }
+    ctx.restore();
+  }
+}
 function backdrop(t,strength=0) {
   const waterfalls=[];
   const river = H-44;
-  const hue=t*68;
+  const hue=mineralShift(t);
   fill(tripColor('#101a29',hue+266,.24,strength),0,0,W,H);
   fill(tripColor('#152533',hue+238,.21,strength),0,176,W,H-176);
   fill(tripColor('#192e3a',hue+201,.27,strength),0,276,W,H-276);
@@ -578,13 +645,16 @@ function backdrop(t,strength=0) {
     const echo=tripColor('#233b48',bandHue+105,.65,strength);
     for (let i=start;i<=end;i++) {
       const r=random(i+300+layer*91);
-      const x=i*span-scroll, top=18+r()*52, base=river-82+r()*63;
-      const taper=24+r()*58, lean=3+r()*16;
+      const x=i*span-scroll, top=21+r()*35, base=river-82+r()*63;
+      const main=7+r()*15, shoulder=main<14 ? main+9 : main-9;
+      const depth=49+layer*19+r()*53, bankHeight=34+layer*20+r()*31;
       const rims=[];
       for(let j=0;j<28;j++) {
         const arch=Math.sin(j*Math.PI/27);
-        const tooth=Math.floor((taper*arch + Math.sin(j*.63)*lean)/3)*3;
-        const rim=top+tooth, bank=base-Math.floor(tooth*.63);
+        const ridge=depth*(spire(j,main,11)+.45*spire(j,shoulder,7));
+        const tooth=Math.floor((18*arch+ridge)/3)*3;
+        const peak=bankHeight*(spire(j,27-main,10)+.46*spire(j,27-shoulder,8));
+        const rim=top+tooth, bank=base-Math.floor((arch*17+peak)/3)*3;
         rims.push(rim);
         fill(color,x+j*4,bank,4,H-bank);
         if(j%4!==0) fill(edge,x+j*4,bank,4,2);
@@ -615,6 +685,7 @@ function backdrop(t,strength=0) {
     if(layer===0) {
       for(const shaft of distantShafts()) paintShaft(ctx,shaft,'166,213,220');
     }
+    apparitions(t,strength,layer,scroll);
   }
   fill(tripColor('#17343f',hue+120,.23,strength),0,river,W,H-river);
   fill(tripColor('#28515e',hue+172,.60,strength),0,river,W,2);
@@ -832,7 +903,7 @@ function paintGuano(start,end,t) {
 }
 function terrain(t,strength=0) {
   const mushrooms=[];
-  const hue=t*68+307;
+  const hue=mineralShift(t)+307;
   const ceilingColor=tripColor('#10121d',hue,.19,strength);
   const floorColor=tripColor('#121521',hue+74,.17,strength);
   const upperRim=tripColor('#514052',hue+58,.62,strength);
@@ -896,7 +967,7 @@ function terrain(t,strength=0) {
 }
 function foreground(t,strength=0) {
   const scroll=camera*1.24;
-  const hue=t*68+98;
+  const hue=mineralShift(t)+98;
   const upper=tripColor('#080e18',hue,.19,strength);
   const lower=tripColor('#090f19',hue+138,.22,strength);
   const contour=tripColor('#314953',hue+80,.70,strength);
@@ -904,12 +975,13 @@ function foreground(t,strength=0) {
   for(let i=Math.floor(scroll/160)-1;i<=Math.floor((scroll+W)/160)+1;i++) {
     const r=random(i+9000);
     const x=i*160-scroll+r()*55;
-    const height=12+r()*25;
-    for(let j=0;j<8;j++) {
-      const rim=height*(1-j/9);
-      const base=H-height*j/8;
+    const height=29+r()*52, lowerHeight=21+r()*38;
+    const tip=2+r()*6;
+    for(let j=0;j<11;j++) {
+      const rim=7+Math.floor(height*spire(j,tip,5));
+      const base=H-5-Math.floor(lowerHeight*spire(j,10-tip,5));
       fill(upper,x+j*5,0,5,rim);
-      fill(lower,x+55+j*5,base,5,height);
+      fill(lower,x+55+j*5,base,5,H-base);
       if(strength>.03) {
         fill(contour,x+j*5,rim-2,5,2);
         fill(contour,x+55+j*5,base,5,2);
@@ -1130,7 +1202,7 @@ function updateWaterfallAudio(waterfalls) {
 function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
   lightCtx.globalCompositeOperation='source-over';
   lightCtx.clearRect(0,0,W,H);
-  lightCtx.fillStyle=`rgba(3,6,15,${.87-strength*.45})`;
+  lightCtx.fillStyle=`rgba(3,6,15,${.87-strength*.32})`;
   lightCtx.fillRect(0,0,W,H);
   lightCtx.globalCompositeOperation='destination-out';
   const {x,y,angle,output}=lamp;
@@ -1214,13 +1286,13 @@ function paintBat(x,y,t,phase,strength=0) {
 function paintHallucination(t,strength) {
   if(!strength) return;
   const pulse=(1+Math.sin(t*1.9))/2;
-  const hue=t*68+210;
+  const hue=mineralShift(t)+210;
   ctx.save();
   ctx.globalCompositeOperation='screen';
   const wash=ctx.createRadialGradient(W*.5,H*.48,32,W*.5,H*.48,W*.61);
-  wash.addColorStop(0,`hsla(${hue},82%,52%,${.18*strength})`);
-  wash.addColorStop(.65,`hsla(${hue+52},92%,50%,${(.22+pulse*.19)*strength})`);
-  wash.addColorStop(1,`hsla(${hue},96%,60%,${.54*strength})`);
+  wash.addColorStop(0,`hsla(${hue},57%,48%,${.10*strength})`);
+  wash.addColorStop(.65,`hsla(${hue+52},66%,47%,${(.12+pulse*.11)*strength})`);
+  wash.addColorStop(1,`hsla(${hue},68%,52%,${.29*strength})`);
   fill(wash,0,0,W,H);
   ctx.restore();
 }
