@@ -4,7 +4,7 @@ function drawSplash(t) {
   const playCamera=camera;
   camera=START_X-158;
   try {
-    const x=82, floor=H-116, y=floor-42*3;
+    const x=104, floor=H-107, y=floor-42*3;
     const lamp={
       x:x+66,y:y+23,angle:-.19+Math.sin(t*.9)*.07,
       output:.96,reach:680
@@ -146,7 +146,7 @@ const stoneLetters={
 
 function drawSplashTitle(canvas,headline) {
   const ctx=canvas.getContext('2d');
-  const unit=7, left=9, top=15, advance=42;
+  const unit=7, left=9, top=8, advance=42;
   canvas.width=headline.length*advance+left*2;
   canvas.height=top+7*unit+7;
   const strata=['#9b9188','#978e87','#8e8682','#89817e','#857d7c','#807a79','#797476'];

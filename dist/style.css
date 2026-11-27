@@ -9,11 +9,11 @@ p{line-height:1.5}.seed{display:flex;gap:8px;margin:5px 0 12px}input,button{font
 
 .screen-reader-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #splash-title{display:block;width:min(100%,530px);height:auto;margin:-2px 0 4px -5px;image-rendering:pixelated}
-#subtitle{font-size:27px;color:#f7dab1;margin:.25em 0 .55em}
+#subtitle{font-size:27px;line-height:1.2;color:#f7dab1;margin:0;text-align:center;text-wrap:balance}
 #message{color:#e4dacc;font-size:18px;line-height:1.5;overflow-wrap:anywhere;margin:.4em 0 1em}
 #panel[data-screen="title"],#panel[data-screen="ended"]{background:linear-gradient(90deg,transparent 16%,#0e111848 54%,#0a0e18a3)}
 [data-screen="title"] #cave,[data-screen="ended"] #cave{object-fit:cover;object-position:24% center}
-#panel[data-screen="title"] .card,#panel[data-screen="ended"] .card{background:linear-gradient(135deg,#232128c9,#121621f2 74%);border-color:#876a50}
+#panel[data-screen="ended"] .card{background:linear-gradient(135deg,#232128c9,#121621f2 74%);border-color:#876a50}
 .primary{background:#e5b67d;color:#211823;border-color:#e6bd88}
 button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offset:3px}
 @media(min-width:760px){#panel[data-screen="ended"]{grid-template-columns:minmax(0,.72fr) minmax(0,1fr)}#panel[data-screen="ended"] .card{grid-column:2;justify-self:start;width:min(100%,548px)}}
@@ -22,13 +22,43 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
 #panel,[data-screen="title"] header,[data-screen="ended"] header,[data-screen="title"] footer,[data-screen="ended"] footer{font-family:"Deadfall Pixel",ui-monospace,monospace}
 #panel :is(button,input,label){font-size:18px}
 #panel .primary,[data-screen="title"] header strong,[data-screen="ended"] header strong{font-weight:400}
-#panel[data-screen="title"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;align-items:start;row-gap:clamp(8px,2vh,20px);padding-top:clamp(5px,2vh,22px)}
+#panel[data-screen="title"]{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:auto minmax(min-content,1fr);
+  align-items:start;
+  gap:clamp(8px,2vh,20px) clamp(16px,3vw,40px);
+  padding:clamp(9px,2vh,24px) max(16px,calc((100% - 1120px)/2)) 14px;
+}
+[data-screen="title"] :is(#rope,#distance){display:none}
 #panel[data-screen="title"] .card{display:contents}
-#panel[data-screen="title"] #splash-title{grid-column:1/-1;justify-self:center;width:min(100%,1160px,155vh);margin:0}
-#panel[data-screen="title"] .menu-content{grid-column:2;justify-self:start;width:min(100%,420px);padding:14px 18px 18px;background:#111622dd;border:1px solid #82664f;box-shadow:5px 6px #080b137a}
-#panel[data-screen="title"] .menu-content p:first-child{margin-top:0}
+#panel[data-screen="title"] .masthead{
+  grid-column:1/-1;
+  display:grid;
+  justify-items:center;
+  gap:6px;
+  width:100%;
+}
+#panel[data-screen="title"] #splash-title{width:min(100%,1050px,150vh);margin:0}
+#panel[data-screen="title"] .menu-content{
+  grid-column:2;
+  place-self:center;
+  width:min(100%,385px);
+  padding:16px 20px 20px;
+  background:#111622e8;
+  border:1px solid #82664f;
+  box-shadow:5px 6px #080b137a;
+}
+#panel[data-screen="title"] #message{margin-top:0}
 [data-screen="title"] :is(header,footer),[data-screen="ended"] :is(header,footer){font-synthesis:none;column-gap:12px}
 [data-screen="title"] :is(header,footer) :is(button,kbd),[data-screen="ended"] :is(header,footer) :is(button,kbd){font-family:"Deadfall Pixel",ui-monospace,monospace;font-size:inherit}
 
 @media(min-width:760px){#panel[data-screen="title"]{bottom:70px}}
-@media(max-width:759px){#panel[data-screen="title"] .menu-content{grid-column:1/-1;justify-self:center}}
+@media(max-width:759px){
+  #panel[data-screen="title"] .menu-content{grid-column:1/-1;align-self:end}
+  #panel[data-screen="title"] #subtitle{font-size:18px}
+}
+@media(max-width:759px) and (orientation:portrait){
+  [data-screen="title"] #cave{object-position:8% center}
+  #panel[data-screen="title"]{grid-template-rows:auto minmax(90px,1fr) auto}
+  #panel[data-screen="title"] .menu-content{grid-row:3}
+}
