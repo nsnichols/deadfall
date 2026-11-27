@@ -739,3 +739,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 9b3f971a0abdf44caa6c3005457903a4140c08171fab2ba07ecc0b08f673500f -->
 
 > push
+
+## Prompt 120
+
+<!-- codex-prompt 1d73f04f4e7efa9799f2dd11b9335d830b581517ae1ee8669df2e411eb65e86f -->
+
+> the stalagtites that can fall are a bit too obvious visually. make them still visible, but not so much so, have them crack and tremble a bit. Every seed should start out with at least one visible loose stalagtite and a tremor, so the user knows what to look for.
