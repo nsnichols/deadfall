@@ -101,7 +101,13 @@ function chunk(i) {
     ? {x:i*CELL+offset,y:mix(roof[segment],roof[segment+1],offset/32-segment)-3,
       height:12+Math.floor(looseRandom()*14),radius:5+Math.floor(looseRandom()*4)}
     : null;
-  const data = {roof,floor,decor,bats,slicks,opening,loose};
+  const floorRandom=random(i+0x53bd1);
+  const first=floorRandom()<.5 ? 2 : 3;
+  const width=floorRandom()<.5 ? 64 : 96;
+  const looseFloor=i>0 && shelf && floorRandom()<T.looseFloorChance
+    ? {index:i,start:i*CELL+first*32,end:i*CELL+first*32+width,collapsed:false}
+    : null;
+  const data = {roof,floor,decor,bats,slicks,opening,loose,looseFloor};
   if(bats.length && i*CELL>=T.batStart+T.batRamp*.35) {
     const stalks=data.mushroomStalks=stalkPatches(i,floor);
     const red=stalks.find(mushroom=>mushroom.color===redMushroom);
@@ -113,13 +119,21 @@ function chunk(i) {
   chunks.set(i,data);
   return data;
 }
+function insideFloorSection(section,x) {
+  return x>=section.start && x<section.end;
+}
+function rawFloor(x) {
+  const i=Math.floor(x/CELL), p=(x-i*CELL)/32, j=Math.floor(p);
+  const {floor}=chunk(i);
+  return mix(floor[j],floor[j+1],p-j);
+}
 function rock(x, floor = false) {
   const i=Math.floor(x/CELL), offset=x-i*CELL;
   const p=offset/32, j=Math.floor(p);
-  const {roof,floor:ground,opening}=chunk(i);
-  if(!floor && opening && Math.abs(offset-opening.center)<opening.halfWidth) return -Infinity;
-  const heights=floor?ground:roof;
-  return mix(heights[j],heights[j+1],p-j);
+  const {roof,opening,looseFloor}=chunk(i);
+  if(floor) return looseFloor?.collapsed && insideFloorSection(looseFloor,x) ? Infinity : rawFloor(x);
+  if(opening && Math.abs(offset-opening.center)<opening.halfWidth) return -Infinity;
+  return mix(roof[j],roof[j+1],p-j);
 }
 function solid(x,y) {
   const floor = rock(x,true);
@@ -357,9 +371,32 @@ function cutRope(x,y,message) {
   caveAudio.play('cut',(x-player.x)/320);
   setLineEvent(message);
 }
+function collapseFloor(section) {
+  const {index,start,end}=section;
+  const geology=chunk(index);
+  if(rope && insideFloorSection(section,rope.x) && rope.y>=rawFloor(rope.x)) {
+    cutRope(rope.x,rope.y,'LEDGE COLLAPSED');
+  }
+  geology.mushroomStalks=stalkMushrooms(index).filter(m=>!insideFloorSection(section,m.world));
+  geology.mushroomShelves=shelfMushrooms(index).map(m=>({
+    ...m,caps:m.caps.filter(cap=>!insideFloorSection(section,cap.wallX))
+  })).filter(m=>m.caps.length>0);
+  section.collapsed=true;
+  const x=(start+end)*.5;
+  const distance=Math.abs(player.x-x);
+  if(distance<460) caveAudio.play('stoneCrash',(x-player.x)/460,1-distance/575);
+}
 function updateTremor(dt) {
   if(!tremor && worldTime>=nextTremor) {
-    tremor={dropAt:worldTime+T.tremorWarning,released:false};
+    const sections=[];
+    const first=Math.floor(camera/CELL), last=Math.floor((camera+W)/CELL);
+    for(let i=first;i<=last;i++) {
+      const {looseFloor}=chunk(i);
+      if(looseFloor && !looseFloor.collapsed && looseFloor.start>=camera && looseFloor.end<=camera+W) {
+        sections.push(looseFloor);
+      }
+    }
+    tremor={dropAt:worldTime+T.tremorWarning,released:false,sections};
     nextTremor=worldTime+T.tremorInterval+T.tremorVariance*tremorRandom();
     caveAudio.play('tremor');
     setLineEvent('TREMOR');
@@ -371,6 +408,7 @@ function updateTremor(dt) {
       loose.fallen=true;
       if(loose.x>=camera-W && loose.x<=camera+W*2) fallingRocks.push({...loose,speed:30});
     }
+    for(const section of tremor.sections) collapseFloor(section);
     tremor.released=true;
   }
   if(tremor && worldTime>=tremor.dropAt+T.tremorTail) tremor=null;
@@ -1015,6 +1053,7 @@ function paintMushroom(mushroom) {
 function paintGuano(start,end,t) {
   for(let world=start;world<end;world+=2) {
     const x=world-camera,y=rock(world,true);
+    if(y>=LAST_SOLID_LEDGE) continue;
     const edge=Math.min(world-start,end-world);
     const thickness=edge<3?2:3+Math.floor((1+Math.sin(world*.85))*1.5);
     fill('#697c76',x,y-1,2,thickness+1);
@@ -1037,7 +1076,13 @@ function terrain(t,strength=0) {
   const lowerBand=tripColor('#2f2b3a',hue+224,.34,strength);
   const start=Math.floor((camera-42)/CELL), end=Math.floor((camera+W+42)/CELL);
   for(let x=0;x<W;x+=2) {
-    const world=camera+x, ceiling=rock(world), floor=rock(world,true);
+    const world=camera+x, ceiling=rock(world);
+    let floor=rock(world,true);
+    const unstable=tremor && !tremor.released &&
+      tremor.sections.some(section=>insideFloorSection(section,world));
+    if(unstable) {
+      floor+=Math.round(2*Math.sin(t*47+Math.floor(world/8)));
+    }
     if(Number.isFinite(ceiling)) {
       fill(ceilingColor,x,0,2,ceiling);
       fill(upperRim,x,ceiling-4,2,4);
@@ -1050,6 +1095,9 @@ function terrain(t,strength=0) {
       fill(floorColor,x,floor,2,H-floor);
       fill(lowerRim,x,floor,2,3);
       fill(lowerBand,x,floor+3,2,6);
+      if(unstable && Math.floor(world/4)%5<2) {
+        fill('#967464',x,floor+2,2,2+Math.floor(world)%4);
+      }
     }
   }
   for(let i=start;i<=end;i++) {
@@ -1484,6 +1532,20 @@ function paintLooseSpike(piece,falling=false) {
   }
 }
 function paintDebris() {
+  if(tremor?.released) {
+    const age=worldTime-tremor.dropAt;
+    for(const {start,end} of tremor.sections) {
+      for(let x=start;x<end;x+=6) {
+        const variation=(x*13)%19;
+        const y=rawFloor(x)+age*(48+variation*5)+440*age**2;
+        if(y>=H+10) continue;
+        const drawX=Math.round(x-camera+age*(variation-9)*3);
+        fill('#342e3c',drawX,y,4+variation%3,9+variation);
+        fill('#8a706b',drawX,y,4,2);
+        fill('#6c5b57',drawX-3,y-4-variation%5,2,2);
+      }
+    }
+  }
   const first=Math.floor(camera/CELL),last=Math.floor((camera+W)/CELL);
   for(let i=first;i<=last;i++) {
     const {loose}=chunk(i);
