@@ -18,6 +18,10 @@ A cave surveyor in an amber helmet, teal coveralls and a red climbing harness sw
 
 The title and Game Over use granite-block lettering and the same pixel-art cave layers and sprites as play. The surveyor holds a compact loaded grapple while the headlamp sweeps across the screen. A centered title and tagline sit above the surveyor and start controls. A pixel typeface and a quiet cave theme complete the splash.
 
+## Mobile play
+
+Phones and tablets show landscape touch controls. Drag the left pad to walk, reel, and pump, including diagonals. Tap the right pad to fire or release, or drag it to aim and lift to keep that aim. Jump and Pause have separate buttons. The fullscreen button requests fullscreen and landscape where available. Rotating to portrait pauses the run and shows a rotate prompt. The site can be added to the Home Screen as a landscape web app.
+
 ## Verification
 
 Check deterministic seeds, hook attachment and release, air reattachment, slack and taut reel behavior, directional impulse limits, bat rope cuts, abyss deaths and local score persistence. The game uses plain HTML, CSS and JavaScript and runs without dependencies.

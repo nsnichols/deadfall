@@ -17,6 +17,9 @@ const BAT_SWAY = 76, BAT_BOB = 34;
 const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
 const MAX_WALK_GRADE = Math.tan(T.maxWalkSlopeDegrees*Math.PI/180);
 const keys = new Set();
+const touchKeys = new Set();
+let touchAiming=false, mobilePortrait=false;
+const pressed=(key)=>keys.has(key) || touchKeys.has(key);
 let spacePress = null;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -252,7 +255,7 @@ function constrainRope(dt, aiming) {
   if (distance < .001) return;
   const nx=dx/distance, ny=dy/distance;
   const radial=player.vx*nx+player.vy*ny;
-  const reelIn=!aiming && keys.has('ArrowUp'), reelOut=!aiming && keys.has('ArrowDown');
+  const reelIn=!aiming && pressed('ArrowUp'), reelOut=!aiming && pressed('ArrowDown');
   const rate=reelIn===reelOut ? 0 : reelIn ? -T.reelIn : T.reelOut;
   rope.length=Math.max(T.minimumLine,length+rate*dt);
   const payingUnderLoad = rate>0 && rope.taut && distance>=length && radial>0;
@@ -368,6 +371,17 @@ function steerJump(direction) {
   player.vx=direction*T.walkSpeed;
   face(direction);
 }
+function jump() {
+  if(slideDirection || !onGround() || player.vy<0) return;
+  player.vy=-T.jumpSpeed;
+  jumpSteerUntil=time+T.jumpSteerWindow;
+  if(!holdingAim()) steerJump(Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft')));
+  caveAudio.play('jump');
+}
+function moveDirection(direction) {
+  if(rope) requestPump(direction);
+  else steerJump(direction);
+}
 function updateRunAudio(oldX,grounded,fallSpeed,previousLength) {
   const landed=onGround();
   if (landed && !grounded && fallSpeed>35) {
@@ -423,7 +437,7 @@ function step(dt) {
   const heldAim=holdingAim();
   const leanTarget=!heldAim && time<leanUntil ? leanDirection : 0;
   lean=mix(lean,leanTarget,1-Math.exp(-T.pumpPoseResponse*dt));
-  const horizontal=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+  const horizontal=Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft'));
   if (heldAim) {
     const tilt=Number(aimKey('ArrowDown'))-Number(aimKey('ArrowUp'));
     const turn=Number(aimKey('ArrowRight'))-Number(aimKey('ArrowLeft'));
@@ -1392,7 +1406,7 @@ function render(t,sceneryTime=t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
-  if(!rope || holdingAim()) {
+  if(!rope || holdingAim() || touchAiming) {
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
@@ -1416,10 +1430,11 @@ function finish() {
 }
 function show(next) {
   if(next==='pause' || next==='scores') caveAudio.play('menu');
-  mode=next;keys.clear();spacePress=null;
+  mode=next;keys.clear();touchKeys.clear();touchAiming=false;spacePress=null;
   const panel=$('panel');
   panel.dataset.screen=next;
   $('stage').dataset.screen=next;
+  document.dispatchEvent(new Event('deadfall-screen'));
   panel.hidden=next==='run' || next==='dying';
   $('launch').hidden=next==='scores' || next==='pause';
   $('board').hidden=next!=='scores';
@@ -1520,12 +1535,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if (key==='Shift') {
-    if (!e.repeat && !slideDirection && onGround() && player.vy>=0) {
-      player.vy=-T.jumpSpeed;
-      jumpSteerUntil=time+T.jumpSteerWindow;
-      if(!holdingAim()) steerJump(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')));
-      caveAudio.play('jump');
-    }
+    if(!e.repeat) jump();
     return;
   }
   keys.add(key);
@@ -1534,8 +1544,7 @@ window.addEventListener('keydown',e=>{
   if(key==='ArrowLeft'||key==='ArrowRight') {
     const direction=key==='ArrowLeft'?-1:1;
     if(holdingAim()) face(direction);
-    else if(rope) requestPump(direction);
-    else steerJump(direction);
+    else moveDirection(direction);
   }
 });
 window.addEventListener('keyup',e=>{
@@ -1558,7 +1567,7 @@ show('title');
 $('trip-bar').max=T.hallucinationDuration;
 let last=performance.now(), accumulator=0;
 function frame(now) {
-  if(mode==='run') {
+  if(mode==='run' && !mobilePortrait) {
     accumulator+=Math.min(.05,(now-last)/1000);
     while(accumulator>=1/120 && mode==='run') {step(1/120);accumulator-=1/120;}
   } else accumulator=0;

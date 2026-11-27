@@ -1,13 +1,16 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Deadfall</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#080b13">
 <body>
 <main id="stage" data-screen="title">
 <canvas id="cave" width="800" height="450" aria-label="Side-scrolling Deadfall cavern"></canvas>
-<header><div><strong>DEADFALL</strong></div><div class="stats"><span id="rope">READY</span><b id="distance">0 m</b><button id="mute" type="button" aria-pressed="false">Enable sound</button><button id="scores">Scores</button></div><div id="trip" hidden><label for="trip-bar">Hallucination</label><progress id="trip-bar" value="0"></progress></div></header>
+<header><div><strong>DEADFALL</strong></div><div class="stats"><span id="rope">READY</span><b id="distance">0 m</b><button id="mute" type="button" aria-pressed="false">Enable sound</button><button id="scores">Scores</button><button id="touch-pause" type="button" hidden>Pause</button><button id="fullscreen" type="button" hidden>Fullscreen</button></div><div id="trip" hidden><label for="trip-bar">Hallucination</label><progress id="trip-bar" value="0"></progress></div></header>
 <section id="panel" data-screen="title" aria-labelledby="title">
   <div class="card">
     <div class="masthead">
@@ -22,8 +25,18 @@
     </div>
   </div>
 </section>
-<footer><span>Tap <kbd>SPACE</kbd> Shoot / release</span><span>Hold <kbd>SPACE</kbd> + arrows to aim / turn</span><span>Unattached on ground <kbd>← →</kbd> Walk</span><span>Attached <kbd>↑ ↓</kbd> Reel <kbd>← →</kbd> Pump</span><span><kbd>SHIFT</kbd> Jump</span><span><kbd>ESC</kbd> Pause</span></footer>
+<div id="touch-controls" hidden>
+  <div id="touch-dpad" aria-label="Drag to walk, reel, or pump"><span>↑</span><span>←</span><span>→</span><span>↓</span></div>
+  <div class="touch-actions">
+    <button id="touch-jump" type="button">Jump</button>
+    <button id="touch-grapple" type="button">Grapple</button>
+  </div>
+</div>
+<div id="rotate-screen" hidden><div><p>Rotate to play</p><button id="rotate-fullscreen" type="button">Fullscreen</button></div></div>
+<p id="mobile-status" role="status" hidden></p>
+<footer id="touch-help" hidden><span>Left pad · Walk / reel / pump</span><span>Grapple · Tap to shoot or release · Drag to aim</span></footer>
+<footer id="keyboard-help"><span>Tap <kbd>SPACE</kbd> Shoot / release</span><span>Hold <kbd>SPACE</kbd> + arrows to aim / turn</span><span>Unattached on ground <kbd>← →</kbd> Walk</span><span>Attached <kbd>↑ ↓</kbd> Reel <kbd>← →</kbd> Pump</span><span><kbd>SHIFT</kbd> Jump</span><span><kbd>ESC</kbd> Pause</span></footer>
 </main>
-<script defer src="tuning.js"></script><script defer src="audio.js"></script><script defer src="splash.js"></script><script defer src="game.js"></script>
+<script defer src="tuning.js"></script><script defer src="audio.js"></script><script defer src="splash.js"></script><script defer src="game.js"></script><script defer src="mobile.js"></script>
 </body>
 </html>
