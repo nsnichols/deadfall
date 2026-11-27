@@ -1694,7 +1694,10 @@ window.addEventListener('pointerdown',e=>{
   if((mode==='title' || mode==='ended') && e.target!==$('mute')) caveAudio.unlock();
 });
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
-reset($('seed').value);
+const seedInput=$('seed');
+const replaySeed=new URLSearchParams(window.location.search).get('seed')?.trim();
+if(replaySeed) seedInput.value=replaySeed.slice(0,seedInput.maxLength);
+reset(seedInput.value);
 show('title');
 $('trip-bar').max=T.hallucinationDuration;
 let last=performance.now(), accumulator=0;
