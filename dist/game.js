@@ -28,7 +28,7 @@ let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pump
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let soundClock, slideDirection, slickContact, jumpSteerUntil;
 let worldTime, hallucinationUntil, pickedMushrooms;
-let tremor, nextTremor, tremorRandom, fallingRocks, stunUntil;
+let tremor, nextTremor, tremorRandom, fallingRocks, shatteredRocks, stunUntil;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
 let nextSplashTheme, nextSplashDrip;
 let records = [], lastRun;
@@ -139,6 +139,7 @@ function reset(value) {
   worldTime=hallucinationUntil=stunUntil=0;
   tremor=null;
   fallingRocks=[];
+  shatteredRocks=[];
   tremorRandom=random(0x609b);
   nextTremor=T.firstTremor;
   pickedMushrooms=new Set();
@@ -374,6 +375,7 @@ function updateTremor(dt) {
   }
   if(tremor && worldTime>=tremor.dropAt+T.tremorTail) tremor=null;
 
+  shatteredRocks=shatteredRocks.filter(impact=>worldTime-impact.at<.75);
   fallingRocks=fallingRocks.filter(piece=>{
     piece.speed+=T.debrisGravity*dt;
     piece.y+=piece.speed*dt;
@@ -381,7 +383,15 @@ function updateTremor(dt) {
     const middle=y+height*.5;
     if(y>H+40) return false;
     if(solid(x,y+height)) {
-      if(Math.abs(player.x-x)<300) caveAudio.play('stoneHit',(x-player.x)/300);
+      const ground=rock(x,true);
+      const r=random(Math.floor(x)+0x7d02);
+      const fragments=Array.from({length:12},()=>({
+        vx:(r()-.5)*180, vy:-(30+r()*105), size:2+Math.floor(r()*4),
+        offset:(r()-.5)*radius*2
+      }));
+      shatteredRocks.push({x,y:ground,at:worldTime,fragments});
+      const distance=Math.abs(player.x-x);
+      if(distance<460) caveAudio.play('stoneCrash',(x-player.x)/460,1-distance/575);
       return false;
     }
     if(Math.abs(player.x-x)<radius+BODY_RADIUS &&
@@ -1480,6 +1490,19 @@ function paintDebris() {
     if(loose && !loose.fallen) paintLooseSpike(loose);
   }
   for(const piece of fallingRocks) paintLooseSpike(piece,true);
+  for(const impact of shatteredRocks) {
+    const age=worldTime-impact.at;
+    const fade=1-age/.75;
+    ctx.save();
+    ctx.globalAlpha=fade;
+    for(const {vx,vy,size,offset} of impact.fragments) {
+      const x=impact.x+offset+vx*age;
+      const y=Math.min(rock(x,true)-size,impact.y-size+vy*age+190*age**2);
+      fill(size>3?'#958075':'#d4b397',Math.round(x-camera),Math.round(y),size,Math.max(1,size-2));
+      fill('#99867b',Math.round(impact.x-camera+offset+vx*age*.45),Math.round(impact.y-3+vy*age*.45),2,2);
+    }
+    ctx.restore();
+  }
   if(time<stunUntil) {
     const x=player.x-camera,y=player.y-15;
     fill('#e7ba82',x-6,y+Math.sin(time*21)*2,2,2);

@@ -2,7 +2,7 @@
 
 const caveAudio = (() => {
   const level=.782;
-  let context, master, noise, waterfall;
+  let context, master, noise, waterfall, caveEcho;
 
   function noiseBuffer(seconds) {
     const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*seconds),context.sampleRate);
@@ -28,12 +28,33 @@ const caveAudio = (() => {
     } catch {}
   }
 
-  function voice(source,start,duration,volume,pan) {
+  function echoBus() {
+    if(caveEcho) return caveEcho;
+    caveEcho=context.createGain();
+    for(const [seconds,level,cutoff] of [[.14,.32,680],[.29,.22,410],[.48,.13,260],[.69,.075,190]]) {
+      const delay=context.createDelay();
+      delay.delayTime.value=seconds;
+      const filter=context.createBiquadFilter();
+      filter.type='lowpass';
+      filter.Q.value=.4;
+      filter.frequency.value=cutoff;
+      const gain=context.createGain();
+      gain.gain.value=level;
+      caveEcho.connect(delay);
+      delay.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+    }
+    return caveEcho;
+  }
+
+  function voice(source,start,duration,volume,pan,echo=false) {
     const gain=context.createGain();
     gain.gain.setValueAtTime(.0001,start);
     gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),start+.008);
     gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
     source.connect(gain);
+    if(echo) gain.connect(echoBus());
     if (context.createStereoPanner) {
       const stereo=context.createStereoPanner();
       stereo.pan.value=Math.max(-1,Math.min(1,pan));
@@ -53,7 +74,7 @@ const caveAudio = (() => {
     oscillator.stop(start+duration);
   }
 
-  function texture(from,to,duration,volume,pan,delay=0) {
+  function texture(from,to,duration,volume,pan,delay=0,echo=false) {
     const start=context.currentTime+delay;
     const source=context.createBufferSource();
     source.buffer=noise;
@@ -64,56 +85,60 @@ const caveAudio = (() => {
     filter.frequency.setValueAtTime(from,start);
     filter.frequency.exponentialRampToValueAtTime(to,start+duration);
     source.connect(filter);
-    voice(filter,start,duration,volume,pan);
+    voice(filter,start,duration,volume,pan,echo);
     source.start(start);
     source.stop(start+duration);
   }
 
   function rumble(start,strength) {
-    const peak=start+TUNING.tremorWarning;
-    const end=peak+TUNING.tremorTail;
-    const source=context.createBufferSource();
-    source.buffer=noiseBuffer(end-start);
-    const filter=context.createBiquadFilter();
-    filter.type='bandpass';
-    filter.Q.value=.48;
-    filter.frequency.setValueAtTime(44,start);
-    filter.frequency.exponentialRampToValueAtTime(82,peak);
-    filter.frequency.exponentialRampToValueAtTime(37,end);
+    const warning=TUNING.tremorWarning;
+    const tail=TUNING.tremorTail;
+    const duration=warning+tail;
+    const rate=context.sampleRate;
+    const buffer=context.createBuffer(1,Math.ceil(duration*rate),rate);
+    const samples=buffer.getChannelData(0);
 
-    const gain=context.createGain();
-    gain.gain.setValueAtTime(0,start);
-    gain.gain.linearRampToValueAtTime(.16*strength,start+(peak-start)*.35);
-    gain.gain.linearRampToValueAtTime(2.1*strength,peak);
-    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,.38*strength),peak+.42);
-    gain.gain.linearRampToValueAtTime(0,end);
-
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(master);
-    source.start(start);
-    source.stop(end);
-
-    // Close bass frequencies interfere to give the rumble an uneven pulse.
-    const bass=context.createGain();
-    bass.gain.value=.072;
-    bass.connect(gain);
-    for(const [from,crest,to] of [[37,43,29],[40,48,33]]) {
-      const oscillator=context.createOscillator();
-      oscillator.type='triangle';
-      oscillator.frequency.setValueAtTime(from,start);
-      oscillator.frequency.linearRampToValueAtTime(crest,peak);
-      oscillator.frequency.exponentialRampToValueAtTime(to,end);
-      oscillator.connect(bass);
-      oscillator.start(start);
-      oscillator.stop(end);
+    // Irregular stone slips ring in the bass, with shorter, rougher overtones.
+    function slip(at,weight) {
+      const first=Math.floor(at*rate);
+      const end=Math.min(samples.length,first+Math.ceil(.28*rate));
+      const pitch=.8+Math.random()*.4;
+      const polarity=Math.random()<.5 ? -1 : 1;
+      const phase=2*Math.PI*pitch;
+      for(let i=first;i<end;i++) {
+        const t=(i-first)/rate;
+        const bass=.68*Math.sin(phase*37*t)*Math.exp(-15*t);
+        const grind=(.21*Math.sin(phase*83*t)+.15*Math.sin(phase*147*t)
+          +.08*Math.sin(phase*229*t))*Math.exp(-42*t);
+        samples[i]+=polarity*weight*Math.min(t/.005,1)*(bass+grind);
+      }
     }
+
+    for(let at=.03;at<duration-.18;at+=.019+Math.random()*.051) {
+      const pressure=at<warning ? (at/warning)**1.5 : (1-(at-warning)/tail)**2;
+      slip(at,(.025+.17*pressure)*(.35+Math.random()*.65));
+    }
+    slip(warning*.58,.18);
+    slip(warning,.40);
+    slip(warning+tail*.13,.25);
+    slip(warning+tail*.31,.17);
+
+    const source=context.createBufferSource();
+    source.buffer=buffer;
+    const gain=context.createGain();
+    gain.gain.setValueAtTime(strength,start);
+    gain.gain.setValueAtTime(strength,start+duration*.86);
+    gain.gain.linearRampToValueAtTime(0,start+duration);
+    source.connect(gain);
+    gain.connect(master);
+    gain.connect(echoBus());
+    source.start(start);
   }
 
   function play(cue,pan=0,strength=1,offset=0) {
     if (muted || !context || (context.state!=='running' && cue!=='start' && cue!=='menu')) return;
     const pitch=(type,from,to,length,volume,delay=0)=>tone(type,from,to,length,volume*strength,pan,offset+delay);
-    const grit=(from,to,length,volume,delay=0)=>texture(from,to,length,volume*strength,pan,offset+delay);
+    const grit=(from,to,length,volume,delay=0,echo=false)=>texture(from,to,length,volume*strength,pan,offset+delay,echo);
     switch (cue) {
       case 'fire': grit(3900,370,.19,.36);pitch('sawtooth',410,125,.13,.12);break;
       case 'latch': grit(2300,600,.12,.30);pitch('triangle',1040,560,.12,.19);pitch('sine',610,260,.16,.14,.035);break;
@@ -148,6 +173,14 @@ const caveAudio = (() => {
       }
       case 'cut': grit(5600,950,.24,.36);pitch('triangle',1000,190,.17,.24);break;
       case 'tremor': rumble(context.currentTime+offset,strength);break;
+      case 'stoneCrash':
+        grit(1850,660,.16,.48,0,true);
+        grit(540,160,.28,.40,.012,true);
+        for(const delay of [.038,.071,.116,.18,.27,.39]) {
+          const chip=850+Math.random()*2200;
+          grit(chip,chip*.38,.11,.24*(1-delay*1.8),delay,true);
+        }
+        break;
       case 'stoneHit':
         grit(1880,226,.17,.25);
         pitch('triangle',152,68,.21,.16);
