@@ -4,26 +4,16 @@ function drawSplash(t) {
   const playCamera=camera;
   camera=START_X-158;
   try {
-    const worldX=START_X-15;
-    const x=worldX-camera, y=rock(worldX,true)-FEET_OFFSET*3;
+    const worldX=START_X-75;
+    const x=worldX-camera, y=rock(START_X-14,true)-42*3;
     const lamp={
-      x:x+15,y:y-24,angle:.14+Math.sin(t*.9)*.08,
-      output:.96,reach:680,offset:4,shear:0
+      x:x+69,y:y+24,angle:.20+Math.sin(t*.9)*.08,
+      output:.96,reach:680
     };
     backdrop(t);
     const mushrooms=terrain(t);
     foreground(t);
     drawCaveLighting(lamp,mushrooms,riverGlow(t),roofShafts(),t);
-
-    const anchorX=216-camera, anchorY=rock(216);
-    const direction=Math.atan2(anchorY-y,anchorX-x);
-    const tipX=x+Math.cos(direction)*34, tipY=y+Math.sin(direction)*34;
-    line('#dfab75',tipX,tipY,anchorX,anchorY);
-    ctx.save();
-    ctx.translate(Math.round(anchorX),Math.round(anchorY));
-    ctx.scale(2,2);
-    drawClaw(0,0,direction,3);
-    ctx.restore();
 
     for(let i=0;i<21;i++) {
       const distance=25+(i*43+t*(5+i%4))%420;
@@ -32,15 +22,82 @@ function drawSplash(t) {
       const tone=i%6===0?'#cfad78':'#756451';
       fill(tone,lamp.x+dx*distance-dy*spread,lamp.y+dy*distance+dx*spread,i%6===0?2:1,1);
     }
-    paintSurveyor(lamp,x,y,3,1,{grounded:true});
-    ctx.save();
-    ctx.translate(Math.round(x),Math.round(y));
-    ctx.scale(2,2);
-    drawLauncher(0,0,direction);
-    ctx.restore();
+    paintSplashSurveyor(x,y,t);
   } finally {
     camera=playCamera;
   }
+}
+
+const portraitPalette={
+  o:'#111622',h:'#5c4132',H:'#c38b49',L:'#f1c57d',
+  a:'#a4614c',A:'#de9a70',W:'#f8c18d',
+  v:'#203b46',V:'#39697a',T:'#659ba0',
+  r:'#7c3c47',R:'#bc5b55',b:'#293043',B:'#4d5963',m:'#a1a294'
+};
+const splashSurveyor=[
+  '...........ooooooo...............',
+  '.........oohHLLLHhoo.............',
+  '........ohHLLLLLHHhho............',
+  '.......ohHHLHHHHHHHho............',
+  '......ohHHHHHHhHHHHHho...........',
+  '......ohHHHHHHHHHHHHHhoo.........',
+  '......oohhhHHHHHHHHHHHHo.........',
+  '.......ooohhhhhhHHHHHhhoo........',
+  '........ovBmmmbbbbbbbbbo.........',
+  '........ovBBBooTommmmmmo.........',
+  '........ovBBBoooBTTTmmoo.........',
+  '.........oaAAbbTaaAAaao..........',
+  '.........oaAAaAAaAWAAao..........',
+  '..........oaAAaAAAaAao...........',
+  '......oooooaAAaaAAaao............',
+  '.....obBBVoooaaaAaooo............',
+  '....obVVVVoVroooooVVoo...........',
+  '....obTVVVoVRoVTVTTTVVoo.........',
+  '....obVTVVoVRVVTTTTTVVVo.........',
+  '....obVVVVoVVRVTTTVbVVVoo........',
+  '....obVVVVoVVRVVVVboVVVbbooooo...',
+  '....obVTVVoVVVRVVVoobVVbbbBBbbo..',
+  '....obVVVVoVVVRVTVooobbVVbbbBmo..',
+  '.....obVbooVVVRVVVoooobbbVBBbmo..',
+  '.....oooooVVVRVVVVoo.oooooo......',
+  '.........oVVRVVVVToo.............',
+  '.........oVRVVVTTVo..............',
+  '.........oRVVVVVVVo..............',
+  '.........oRRbbbRRoo..............',
+  '.........oobBBBbboo..............',
+  '.........obBBbbBbo...............',
+  '.........obBVbbBBbo..............',
+  '........obBVboobVBbo.............',
+  '........obBBbo.obVBbo............',
+  '.......obBVbo...obBBbo...........',
+  '.......obBBbo...obBVBoo..........',
+  '.......obbbbo....obBBbbo.........',
+  '.......obBBbbo...obbbbbbo........',
+  '......obBBBBbo...obBBBBbboo......',
+  '......obbbbbbbo..obbbbbbbbo......',
+  '......oBBBBBBBo..oBBBBBBBBo......',
+  '......ooooooooo..oooooooooo......'
+];
+function paintSplashSurveyor(x,y,t) {
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(3,3);
+  for(const [row,pixels] of splashSurveyor.entries()) {
+    for(const [col,pixel] of [...pixels].entries()) {
+      if(portraitPalette[pixel]) fill(portraitPalette[pixel],col,row,1,1);
+    }
+  }
+  fill('#d29351',21,6,4,5);
+  fill('#fff1ba',23,7,3,2);
+  fill('#ffe0a3',24,9,2,1);
+  const angle=-.13;
+  drawLauncher(24,21,angle);
+  const muzzleX=24+Math.cos(angle)*17, muzzleY=21+Math.sin(angle)*17;
+  drawClaw(muzzleX+3,muzzleY,angle,2);
+  fill('#76898a',27,22,3,2);
+  fill('#b7c1af',29,22,1,1);
+  fill(Math.sin(t*2)>.55?'#ffdf9f':'#cc8b54',38,18,1,1);
+  ctx.restore();
 }
 
 // Each bit is a block of granite. Beveled edges and flecks stay on the pixel grid.
@@ -79,19 +136,18 @@ function titleMushroom(ctx,x,floor,height,width,palette) {
 
 function drawSplashTitle(canvas,headline) {
   const ctx=canvas.getContext('2d');
-  const unit=6, left=5, top=18;
-  canvas.width=headline.length*36+left*2;
+  const unit=7, left=9, top=15, advance=42;
+  canvas.width=headline.length*advance+left*2;
   canvas.height=top+7*unit+7;
-  const faces=['#737379','#828084','#8e8987','#99918a','#77767c'];
-  const perches=[];
+  const faces=['#66666f','#77767d','#8e8886','#9b938b','#6d6d77'];
   let origin=left;
   for(const [index,letter] of [...headline].entries()) {
     const rows=stoneLetters[letter];
     if(!rows) {
-      origin+=36;
+      origin+=advance;
       continue;
     }
-    const crown=top+(index%3===1?2:0);
+    const crown=top+[2,-1,1,4,0,3,1,-2][index%8];
     const solid=(col,row)=>col>=0 && col<5 && row>=0 && row<7 && Boolean(rows[row]&(1<<(4-col)));
     for(let row=0;row<7;row++) {
       for(let col=0;col<5;col++) {
@@ -109,33 +165,70 @@ function drawSplashTitle(canvas,headline) {
         const lower=!solid(col,row+1), rightEdge=!solid(col+1,row);
         ctx.fillStyle=faces[vein%faces.length];
         ctx.fillRect(x,y,unit,unit);
-        ctx.fillStyle='#c1b3a5';
-        if(upper) ctx.fillRect(x+(vein%3===0?1:0),y,unit-(vein%3===0?1:0),1);
-        if(leftEdge) ctx.fillRect(x,y+1,1,unit-1);
+        ctx.fillStyle='#baada0';
+        if(upper) {
+          const bite=vein%4;
+          ctx.clearRect(x,y,bite,1);
+          ctx.fillRect(x+bite,y,unit-bite,1);
+          if(bite>1) ctx.clearRect(x,y+1,bite-1,1);
+        }
+        if(leftEdge) {
+          const bite=vein%3;
+          if(bite) ctx.clearRect(x,y+2,bite,2);
+          ctx.fillRect(x+bite,y+2,1,2);
+          ctx.fillRect(x,y+unit-2,1,2);
+        }
         ctx.fillStyle='#514e56';
-        if(lower) ctx.fillRect(x,y+unit-1,unit,1);
-        if(rightEdge) ctx.fillRect(x+unit-1,y+1,1,unit-1);
+        if(lower) {
+          ctx.fillRect(x,y+unit-1,unit-1,1);
+          if(vein%3===2) ctx.clearRect(x+2,y+unit-2,3,2);
+        }
+        if(rightEdge) {
+          ctx.fillRect(x+unit-1,y+1,1,unit-2);
+          if(vein%3===1) ctx.clearRect(x+unit-2,y+3,2,2);
+        }
         ctx.fillStyle=vein%3===0?'#4d4850':'#aaa297';
         ctx.fillRect(x+1+vein%4,y+1+vein%3,1+(vein%7===0?1:0),1);
-        if(vein<4) {
-          ctx.fillStyle='#54515b';
-          ctx.fillRect(x+2,y+3,3,1);
-          ctx.fillRect(x+4,y+4,1,1);
+        if(vein<7) {
+          ctx.fillStyle='#514e59';
+          ctx.fillRect(x+1,y+1,1,2);
+          ctx.fillRect(x+2,y+3,2,1);
+          ctx.fillRect(x+4,y+4,1,2);
+          ctx.fillStyle='#aba299';
+          ctx.fillRect(x+5,y+5,1,1);
         }
+        ctx.fillStyle=vein%2?'#68676f':'#b0a69a';
+        ctx.fillRect(x+1+(vein*3)%4,y+1+(vein*5)%4,1,1);
         if(upper && leftEdge && vein%2===0) {
           ctx.clearRect(x,y,2,1);
           ctx.clearRect(x,y+1,1,1);
         }
       }
     }
-    if(headline==='DEADFALL' && (index===1 || index===5 || index===7)) {
-      perches.push({x:origin+(index===7?4:index===5?11:16),y:crown,index});
+    if(headline==='DEADFALL') {
+      if(index===1) titleMushroom(ctx,origin+16,crown+3*unit,7,9,mushroomColors[0]);
+      if(index===2) titleMushroom(ctx,origin+14,crown,8,10,mushroomColors[0]);
+      if(index===3) titleShelf(ctx,origin+32,crown+17,12,mushroomColors[1]);
+      if(index===7) titleShelf(ctx,origin+10,crown+32,16,mushroomColors[2]);
     }
-    origin+=36;
+    origin+=advance;
   }
-  for(const {x,y,index} of perches) {
-    const color=mushroomColors[index===7?2:0];
-    titleMushroom(ctx,x,y,10,10,color);
-    titleMushroom(ctx,x+7,y,6,8,color);
+}
+
+function titleShelf(ctx,x,y,width,palette) {
+  for(let tier=0;tier<2;tier++) {
+    const size=width-tier*4, top=y+tier*4;
+    ctx.fillStyle=palette.gills;
+    ctx.fillRect(x-3,top+1,size,4);
+    ctx.fillStyle=palette.cap;
+    ctx.fillRect(x-4,top,size,3);
+    ctx.fillStyle=palette.rim;
+    ctx.fillRect(x-2,top-1,size-3,1);
+    ctx.fillStyle=`rgb(${palette.glow})`;
+    ctx.fillRect(x+1,top,size-7,1);
+    for(let rib=3;rib<size-4;rib+=3) {
+      ctx.fillStyle=palette.gills;
+      ctx.fillRect(x+rib,top+2,1,2);
+    }
   }
 }

@@ -25,6 +25,7 @@ let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let soundClock, slideDirection, slickContact, jumpSteerUntil;
 let worldTime, hallucinationUntil, pickedMushrooms;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
+let nextSplashTheme, nextSplashDrip;
 let records = [];
 try {
   const saved = JSON.parse(localStorage.getItem('deadfall-scores'));
@@ -1438,7 +1439,11 @@ function show(next) {
   }[next]||'';
   const play=$('play');
   play.textContent=next==='ended'?'Start another run':'Start run';
-  if(next==='title' || next==='ended') play.focus({preventScroll:true});
+  if(next==='title' || next==='ended') {
+    nextSplashTheme=performance.now()+(next==='ended'?1800:0);
+    nextSplashDrip=nextSplashTheme+1200;
+    play.focus({preventScroll:true});
+  }
   if(next==='scores') {
     $('board').replaceChildren(...records.map(({seed,distance})=>{
       const li=document.createElement('li');
@@ -1465,13 +1470,30 @@ $('scores').onclick=()=>{
   caveAudio.unlock();previousMode=mode==='run'?'pause':mode;show('scores');
 };
 function updateMuteButton() {
-  $('mute').textContent=caveAudio.muted?'Sound off':'Sound on';
-  $('mute').setAttribute('aria-pressed',String(!caveAudio.muted));
+  const button=$('mute');
+  const caption=caveAudio.muted?'Sound off':caveAudio.ready?'Sound on':'Enable sound';
+  if(button.textContent===caption) return;
+  button.textContent=caption;
+  button.setAttribute('aria-pressed',String(caption==='Sound on'));
 }
 $('mute').onclick=()=>{
-  caveAudio.toggle();updateMuteButton();caveAudio.play('menu');
+  if(!caveAudio.ready && !caveAudio.muted) caveAudio.unlock();
+  else caveAudio.toggle();
+  updateMuteButton();
+  caveAudio.play('menu');
 };
 updateMuteButton();
+function splashAudio(now) {
+  if(!caveAudio.ready || caveAudio.muted) return;
+  if(now>=nextSplashTheme) {
+    caveAudio.play('splashTheme',-.15,.72);
+    nextSplashTheme=now+5900;
+  }
+  if(now>=nextSplashDrip) {
+    caveAudio.play('drip',Math.sin(now/2300)*.55,.51);
+    nextSplashDrip=now+2700+Math.random()*1100;
+  }
+}
 function goBack() {
   caveAudio.unlock();
   const next=mode==='pause'?'run':previousMode;
@@ -1481,6 +1503,7 @@ function goBack() {
 $('back').onclick=goBack;
 window.addEventListener('keydown',e=>{
   const {key}=e;
+  if(!e.repeat && (mode==='title' || mode==='ended') && e.target!==$('mute')) caveAudio.unlock();
   if(key==='Escape') {
     if(mode==='run') show('pause');
     else if(mode==='pause' || mode==='scores') goBack();
@@ -1525,6 +1548,9 @@ window.addEventListener('keyup',e=>{
   spacePress=null;
   if(mode==='run' && !aimed) fire();
 });
+window.addEventListener('pointerdown',e=>{
+  if((mode==='title' || mode==='ended') && e.target!==$('mute')) caveAudio.unlock();
+});
 window.addEventListener('blur',()=>{if(mode==='run')show('pause');else keys.clear();});
 reset($('seed').value);
 show('title');
@@ -1540,9 +1566,11 @@ function frame(now) {
   if(mode==='title' || mode==='ended') {
     drawSplash(now/1000);
     caveAudio.setWaterfall(0);
+    splashAudio(now);
   } else {
     updateWaterfallAudio(render(time,worldTime));
   }
+  updateMuteButton();
   const remaining=Math.max(0,hallucinationUntil-time);
   $('trip').hidden=remaining===0 || !['run','pause'].includes(mode);
   $('trip-bar').value=remaining;

@@ -121,6 +121,13 @@ const caveAudio = (() => {
         grit(1350,500,.14,.058,.012);
         break;
       }
+      case 'splashTheme':
+        pitch('sine',84,74,.92,.12);
+        pitch('triangle',196,196,.62,.065,.12);
+        pitch('sine',233,220,.69,.073,.46);
+        pitch('triangle',294,262,.68,.043,.85);
+        grit(375,205,.72,.08,.10);
+        break;
       case 'start': pitch('triangle',250,380,.15,.13);pitch('triangle',380,630,.19,.13,.11);break;
       case 'terror':
         pitch('triangle',310,475,.16,.22);
@@ -184,5 +191,9 @@ const caveAudio = (() => {
     if (master) master.gain.setTargetAtTime(muted?0:level,context.currentTime,.025);
     if (!muted) unlock();
   }
-  return {unlock,play,setWaterfall,toggle,get muted(){return muted;}};
+  return {
+    unlock,play,setWaterfall,toggle,
+    get ready(){return context?.state==='running';},
+    get muted(){return muted;}
+  };
 })();
