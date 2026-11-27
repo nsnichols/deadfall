@@ -655,3 +655,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt d9c3baf590c559cefad2be6d4116fddef8084635feb50d61d239cb7d966f8fc0 -->
 
 > ok, commit
+
+## Prompt 106
+
+<!-- codex-prompt b686fee0a74ce93e8c350a636ca1427412a957faf49b4ccb41de50de40bce957 -->
+
+> ypush please
