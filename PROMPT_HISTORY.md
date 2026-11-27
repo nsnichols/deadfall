@@ -643,3 +643,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 58552631cfb3c5e5f31d49385a50a586c032bda67de7b949224889b51d2cf200 -->
 
 > how do i let you commit to git?
+
+## Prompt 104
+
+<!-- codex-prompt bf5bdc5c99ef68082120c2937dc3d06399fde4f0dcd711e0d73dc7cdf16fd426 -->
+
+> you were committing earlier
