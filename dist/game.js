@@ -1413,14 +1413,20 @@ function finish() {
 function show(next) {
   if(next==='pause' || next==='scores') caveAudio.play('menu');
   mode=next;keys.clear();spacePress=null;
-  $('panel').hidden=next==='run' || next==='dying';
+  const panel=$('panel');
+  panel.dataset.screen=next;
+  $('stage').dataset.screen=next;
+  panel.hidden=next==='run' || next==='dying';
   $('launch').hidden=next==='scores' || next==='pause';
   $('board').hidden=next!=='scores';
   $('back').hidden=next!=='scores' && next!=='pause';
   $('back').textContent=next==='pause'?'Resume':'Back';
   $('scores').hidden=next==='scores';
   $('scores').disabled=next==='dying';
-  $('title').textContent={title:'DEADFALL',ended:'GAME OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
+  const heading={title:'DEADFALL',ended:'GAME OVER',pause:'PAUSED',scores:'SCORES'}[next]||'';
+  $('title').textContent=heading;
+  if(heading) drawSplashTitle($('splash-title'),heading);
+  $('subtitle').hidden=next!=='title';
   $('message').textContent={
     title:'Fire from the ledge, then reel in to swing across the abyss.',
     ended:`You reached ${score()} m in cave ${seed}.`,
@@ -1528,8 +1534,12 @@ function frame(now) {
   } else accumulator=0;
   last=now;
   if(mode==='dying' && now>=deathEndsAt) show('ended');
-  const titleTime=now/1000;
-  updateWaterfallAudio(render(mode==='title'?titleTime:time,mode==='title'?titleTime:worldTime));
+  if(mode==='title' || mode==='ended') {
+    drawSplash(ctx,now/1000,mode==='ended');
+    caveAudio.setWaterfall(0);
+  } else {
+    updateWaterfallAudio(render(time,worldTime));
+  }
   const remaining=Math.max(0,hallucinationUntil-time);
   $('trip').hidden=remaining===0 || !['run','pause'].includes(mode);
   $('trip-bar').value=remaining;
