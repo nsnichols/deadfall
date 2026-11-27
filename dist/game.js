@@ -1567,7 +1567,7 @@ function scoreMultiplier({distance,points}) {
 }
 
 function formatRunScore(result) {
-  return `${result.points} pts (${result.distance}m × ${scoreMultiplier(result)})`;
+  return `${result.points} pts (${result.distance}m × ${scoreMultiplier(result)} speed bonus)`;
 }
 function finish() {
   deathEndsAt=performance.now()+T.deathScreenMs;
@@ -1617,7 +1617,7 @@ function show(next) {
   if(next==='scores') {
     $('board').replaceChildren(...records.map(({seed,distance,bonus,points})=>{
       const li=document.createElement('li');
-      li.textContent=`${points} pts · ${distance}m + ${bonus} bonus · ${seed}`;
+      li.textContent=`${points} pts · ${distance}m + ${bonus} speed bonus · ${seed}`;
       return li;
     }));
   }

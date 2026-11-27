@@ -11,10 +11,15 @@ p{line-height:1.5}.seed{display:flex;gap:8px;margin:5px 0 12px}input,button{font
 #splash-title{display:block;width:min(100%,530px);height:auto;margin:-2px 0 4px -5px;image-rendering:pixelated}
 #subtitle{font-size:27px;line-height:1.2;color:#f7dab1;margin:0;text-align:center;text-wrap:balance}
 #message{color:#e4dacc;font-size:18px;line-height:1.5;overflow-wrap:anywhere;margin:.4em 0 1em}
-#panel[data-screen="ended"] #message{white-space:nowrap;font-size:clamp(14px,4vw,18px)}
+#panel[data-screen="ended"] #message{font-size:clamp(14px,2.2vw,18px);margin:4px 0 8px}
 #panel[data-screen="title"],#panel[data-screen="ended"]{background:linear-gradient(90deg,transparent 16%,#0e111848 54%,#0a0e18a3)}
 [data-screen="title"] #cave,[data-screen="ended"] #cave{object-fit:cover;object-position:24% center}
-#panel[data-screen="ended"] .card{background:linear-gradient(135deg,#232128c9,#121621f2 74%);border-color:#876a50}
+#panel[data-screen="ended"] .card{background:linear-gradient(135deg,#232128c9,#121621f2 74%);border-color:#876a50;padding:12px clamp(12px,2vw,20px)}
+#panel[data-screen="ended"] #splash-title{width:min(100%,285px)}
+#panel[data-screen="ended"] label[for="seed"]{display:none}
+#panel[data-screen="ended"] .seed{margin:0 0 6px}
+#panel[data-screen="ended"] .run-actions{display:flex;flex-wrap:wrap;gap:6px}
+#panel[data-screen="ended"] .run-actions button{flex:1 0 auto;width:auto;font-size:16px}
 .primary{background:#e5b67d;color:#211823;border-color:#e6bd88}
 button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offset:3px}
 @media(min-width:760px){#panel[data-screen="ended"]{grid-template-columns:minmax(0,.72fr) minmax(0,1fr)}#panel[data-screen="ended"] .card{grid-column:2;justify-self:start;width:min(100%,548px)}}
@@ -220,6 +225,6 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
   [data-mobile="true"][data-screen="title"] #splash-title{width:min(100%,125dvh)}
 }
 
-#share-score{display:block;width:100%;margin-top:8px;border-color:#946e50;color:#f4d7aa}
+#share-score{border-color:#946e50;color:#f4d7aa}
 
-#replay-seed{display:block;margin-top:9px;text-align:center;color:#c6ddcf;font-size:16px}
+#replay-seed{display:block;margin-top:6px;text-align:center;color:#c6ddcf;font-size:16px}
