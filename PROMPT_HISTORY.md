@@ -679,3 +679,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 61f2dc22e1fe5b79a65b18555efbb48e10a84a79f6c65487595c25af76a09dd5 -->
 
 > the fullscreen button in mobile doesn't work and when you tap it it shows a message about safari that never goes away... what's the point of it?
+
+## Prompt 110
+
+<!-- codex-prompt ff59f597652a75cf0fa8e1abd8d64d47dd0eac088d48b9d21304b6052f05e3cf -->
+
+> the rope shouldn't clip through terrain. when the character falls often times it looks like the rope is going straight through the terrain
