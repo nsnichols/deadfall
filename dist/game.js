@@ -6,6 +6,8 @@ const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
+const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
+const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 95;
 const START_X = 90, FEET_OFFSET = 15;
 const keys = new Set();
@@ -288,7 +290,7 @@ function step(dt) {
   checkBatCuts();
   peak=Math.max(peak,player.x);
   camera=mix(camera,player.x-158,1-Math.exp(-5*dt));
-  if (player.y>381 && rock(player.x,true)>=LAST_SOLID_LEDGE) finish();
+  if (player.y>=FALL_LIMIT) finish();
 }
 function fill(color,x,y,w,h) {
   ctx.fillStyle=color;
@@ -550,9 +552,10 @@ function render(t) {
   }
   if(aimingControls()) {
     const heading=aimHeading();
-    const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*37,ty=y+dy*37;
+    const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
-    fill('#c6fff0',tx-3,ty,7,1);fill('#c6fff0',tx,ty-3,1,7);
+    fill('#c6fff0',tx-RETICLE_RADIUS,ty,RETICLE_RADIUS*2+1,1);
+    fill('#c6fff0',tx,ty-RETICLE_RADIUS,1,RETICLE_RADIUS*2+1);
   }
   hero(t);
   drawLauncher(mountX,mountY,angle);

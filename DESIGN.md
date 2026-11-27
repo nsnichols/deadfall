@@ -1,6 +1,6 @@
 # Deadfall
 
-Deadfall is an endless side-scrolling cave game with a seed field and a browser-local top-ten scoreboard. The score is the farthest eastward point reached from launch, displayed in meters. A run ends when the hero falls into the abyss. Players can restart the same cave or generate a new seed.
+Deadfall is an endless side-scrolling cave game with a seed field and a browser-local top-ten scoreboard. The score is the farthest eastward point reached from launch, displayed in meters. A run ends after the hero falls past the bottom edge of the screen. Players can restart the same cave or generate a new seed.
 
 ## Hook and movement
 
