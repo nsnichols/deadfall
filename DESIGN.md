@@ -20,7 +20,7 @@ The title and Game Over use granite-block lettering and the same pixel-art cave 
 
 ## Mobile play
 
-Phones and tablets show landscape touch controls. Drag the left pad to walk, reel, and pump, including diagonals. Tap the right pad to fire or release, or drag it to aim and lift to keep that aim. Jump has its own button. Pause, sound, scores, and fullscreen are in the top-right options menu, with distance floating at the top center. The cave fills the mobile landscape viewport and uses a lighter ambient shadow. The fullscreen button requests fullscreen and landscape where available. Rotating to portrait pauses the run and shows a rotate prompt. The site can be added to the Home Screen as a landscape web app.
+Phones and tablets show landscape touch controls. Drag the left pad to walk, reel, and pump, including diagonals. Tap the right pad to fire or release, or drag it to aim and lift to keep that aim. Jump has its own button. Pause, sound, scores, and fullscreen are in the top-right options menu, with distance floating at the top center. The cave scales to fit the mobile landscape viewport at its original 16:9 aspect ratio and uses a lighter ambient shadow. The fullscreen button requests fullscreen and landscape where available. Rotating to portrait pauses the run and shows a rotate prompt. The site can be added to the Home Screen as a landscape web app.
 
 ## Verification
 

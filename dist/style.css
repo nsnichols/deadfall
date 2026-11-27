@@ -65,8 +65,23 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
 #stage[data-mobile="true"]{
   min-height:0;
   overscroll-behavior:none;
+  touch-action:manipulation;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
 }
-[data-mobile="true"] #cave{object-fit:fill}
+#stage[data-mobile="true"]:is([data-screen="run"],[data-screen="dying"]){
+  touch-action:none;
+}
+#stage[data-mobile="true"]:is([data-screen="run"],[data-screen="pause"],[data-screen="dying"],[data-screen="scores"]) #cave{
+  width:min(100%,calc(100dvh * 16 / 9));
+  height:auto;
+  aspect-ratio:16/9;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+}
 [data-mobile="true"] header{
   position:absolute;
   z-index:4;

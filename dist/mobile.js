@@ -29,18 +29,13 @@ if (isMobileDevice(navigator)) {
     menu.setAttribute('aria-expanded',String(open));
   }
   menu.onclick=()=>setMenu(options.hidden);
+  stage.addEventListener('dblclick',e=>e.preventDefault());
+  stage.addEventListener('contextmenu',e=>{
+    if(e.target.tagName!=='INPUT') e.preventDefault();
+  });
   document.addEventListener('pointerdown',e=>{
     if(!options.hidden && !menu.contains(e.target) && !options.contains(e.target)) setMenu(false);
   });
-  function sizePlayfield() {
-    if(mobilePortrait) return;
-    const {width,height}=stage.getBoundingClientRect();
-    if(width<=0 || height<=0) return;
-    const target=Math.round(H*width/height);
-    if(target===W) return;
-    W=canvas.width=lightMask.width=target;
-  }
-
   function syncMobileScreen() {
     setMenu(false);
     dpadPointer=null;
@@ -57,14 +52,12 @@ if (isMobileDevice(navigator)) {
     mobilePortrait=portrait.matches;
     $('rotate-screen').hidden=!mobilePortrait;
     $('panel').inert=mobilePortrait;
-    sizePlayfield();
     if(mobilePortrait && mode==='run') show('pause');
     else syncMobileScreen();
   }
   document.addEventListener('deadfall-screen',syncMobileScreen);
   if(portrait.addEventListener) portrait.addEventListener('change',syncOrientation);
   else portrait.addListener(syncOrientation);
-  window.addEventListener('resize',sizePlayfield);
   syncOrientation();
 
   function updateDpad(e) {
