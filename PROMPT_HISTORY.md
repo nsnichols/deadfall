@@ -727,3 +727,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 46f482279faf1738d257854e4ea12c3f6e22ccd2162632d0edaf52bf9541aca8 -->
 
 > Ok, the game over screen is too busy. the cave seed is duplicatd. the score can should be a single line with the formula in parenthesis. Remove the space between the number and m
+
+## Prompt 118
+
+<!-- codex-prompt 9717c17bc7f52d3c98540821f5b9519331165c544a8720da234461dc51d0024b -->
+
+> I want the share to include the score in the url, and the start run text should be updated to 'Beat x pts' where x comes from the points in the url
