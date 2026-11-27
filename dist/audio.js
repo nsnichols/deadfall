@@ -69,6 +69,32 @@ const caveAudio = (() => {
     source.stop(start+duration);
   }
 
+  function rumble(start,strength) {
+    const peak=start+TUNING.tremorWarning;
+    const end=peak+1.5;
+    const source=context.createBufferSource();
+    source.buffer=noiseBuffer(end-start);
+    const filter=context.createBiquadFilter();
+    filter.type='bandpass';
+    filter.Q.value=.65;
+    filter.frequency.setValueAtTime(52,start);
+    filter.frequency.exponentialRampToValueAtTime(106,peak);
+    filter.frequency.exponentialRampToValueAtTime(43,end);
+
+    const gain=context.createGain();
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(.16*strength,start+(peak-start)*.35);
+    gain.gain.linearRampToValueAtTime(1.65*strength,peak);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,.38*strength),peak+.42);
+    gain.gain.linearRampToValueAtTime(0,end);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    source.start(start);
+    source.stop(end);
+  }
+
   function play(cue,pan=0,strength=1,offset=0) {
     if (muted || !context || (context.state!=='running' && cue!=='start' && cue!=='menu')) return;
     const pitch=(type,from,to,length,volume,delay=0)=>tone(type,from,to,length,volume*strength,pan,offset+delay);
@@ -106,12 +132,7 @@ const caveAudio = (() => {
         break;
       }
       case 'cut': grit(5600,950,.24,.36);pitch('triangle',1000,190,.17,.24);break;
-      case 'tremor':
-        grit(415,64,1.24,.32);
-        pitch('sine',69,38,1.16,.18,.05);
-        grit(210,98,.69,.24,.31);
-        grit(510,109,.67,.19,.63);
-        break;
+      case 'tremor': rumble(context.currentTime+offset,strength);break;
       case 'stoneHit':
         grit(1880,226,.17,.25);
         pitch('triangle',152,68,.21,.16);
