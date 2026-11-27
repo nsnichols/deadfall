@@ -71,20 +71,20 @@ const caveAudio = (() => {
 
   function rumble(start,strength) {
     const peak=start+TUNING.tremorWarning;
-    const end=peak+1.5;
+    const end=peak+TUNING.tremorTail;
     const source=context.createBufferSource();
     source.buffer=noiseBuffer(end-start);
     const filter=context.createBiquadFilter();
     filter.type='bandpass';
-    filter.Q.value=.65;
-    filter.frequency.setValueAtTime(52,start);
-    filter.frequency.exponentialRampToValueAtTime(106,peak);
-    filter.frequency.exponentialRampToValueAtTime(43,end);
+    filter.Q.value=.48;
+    filter.frequency.setValueAtTime(44,start);
+    filter.frequency.exponentialRampToValueAtTime(82,peak);
+    filter.frequency.exponentialRampToValueAtTime(37,end);
 
     const gain=context.createGain();
     gain.gain.setValueAtTime(0,start);
     gain.gain.linearRampToValueAtTime(.16*strength,start+(peak-start)*.35);
-    gain.gain.linearRampToValueAtTime(1.65*strength,peak);
+    gain.gain.linearRampToValueAtTime(2.1*strength,peak);
     gain.gain.exponentialRampToValueAtTime(Math.max(.0001,.38*strength),peak+.42);
     gain.gain.linearRampToValueAtTime(0,end);
 
@@ -93,6 +93,21 @@ const caveAudio = (() => {
     gain.connect(master);
     source.start(start);
     source.stop(end);
+
+    // Close bass frequencies interfere to give the rumble an uneven pulse.
+    const bass=context.createGain();
+    bass.gain.value=.072;
+    bass.connect(gain);
+    for(const [from,crest,to] of [[37,43,29],[40,48,33]]) {
+      const oscillator=context.createOscillator();
+      oscillator.type='triangle';
+      oscillator.frequency.setValueAtTime(from,start);
+      oscillator.frequency.linearRampToValueAtTime(crest,peak);
+      oscillator.frequency.exponentialRampToValueAtTime(to,end);
+      oscillator.connect(bass);
+      oscillator.start(start);
+      oscillator.stop(end);
+    }
   }
 
   function play(cue,pan=0,strength=1,offset=0) {

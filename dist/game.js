@@ -8,6 +8,7 @@ lightMask.width = canvas.width;
 lightMask.height = canvas.height;
 const lightCtx = lightMask.getContext('2d');
 const $ = (id) => document.getElementById(id);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
 const OPENING_INTERVAL = 7;
@@ -367,7 +368,7 @@ function updateTremor(dt) {
     }
     tremor.released=true;
   }
-  if(tremor && worldTime>=tremor.dropAt+1.5) tremor=null;
+  if(tremor && worldTime>=tremor.dropAt+T.tremorTail) tremor=null;
 
   fallingRocks=fallingRocks.filter(piece=>{
     piece.speed+=T.debrisGravity*dt;
@@ -1486,6 +1487,19 @@ function clipRopeToAir(fromX,toX) {
   ctx.clip();
 }
 function render(t,sceneryTime=t) {
+  const shaking=tremor && mode==='run' && !reducedMotion.matches;
+  if(shaking) {
+    const sinceDrop=sceneryTime-tremor.dropAt;
+    const pulse=sinceDrop<0
+      ? clamp(1+sinceDrop/T.tremorWarning,0,1)**2
+      : clamp(1-sinceDrop/T.tremorTail,0,1)**2;
+    const x=Math.round(pulse*(3*Math.sin(sceneryTime*53)+2*Math.sin(sceneryTime*89)));
+    const y=Math.round(pulse*3*Math.sin(sceneryTime*71));
+    ctx.save();
+    // Overscan the cave by a few pixels so shaking never exposes the canvas edge.
+    ctx.translate(x-5,y-3);
+    ctx.scale((W+10)/W,(H+6)/H);
+  }
   const strength=clamp(hallucinationUntil-time,0,1);
   const waterfalls=backdrop(sceneryTime,strength);
   const mushrooms=terrain(sceneryTime,strength);
@@ -1545,6 +1559,7 @@ function render(t,sceneryTime=t) {
   }
   hero(t,lamp);
   drawLauncher(mountX,mountY,angle);
+  if(shaking) ctx.restore();
   return waterfalls;
 }
 function score() {return Math.floor((peak-START_X)/10);}

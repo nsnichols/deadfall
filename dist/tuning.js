@@ -6,6 +6,7 @@ const TUNING = Object.freeze({
   tremorInterval: 24,
   tremorVariance: 18,
   tremorWarning: .75,
+  tremorTail: 1.5,
   debrisGravity: 480,
   debrisStun: .7,
   maxSpeedBonus: .5,
