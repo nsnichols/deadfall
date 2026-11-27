@@ -1,8 +1,8 @@
 // Distances are in world pixels and rates are per second.
 const TUNING = Object.freeze({
   gravity: 440,
-  reelIn: 115,
-  reelOut: 130,
+  reelIn: 138,
+  reelOut: 156,
   minimumLine: 28,
   hookSpeed: 1050,
   aimSpeed: 2.5,
