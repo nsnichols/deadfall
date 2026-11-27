@@ -488,12 +488,12 @@ function line(color,x,y,a,b) {
   ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Math.round(y)+.5);
   ctx.lineTo(Math.round(a)+.5,Math.round(b)+.5);ctx.stroke();
 }
-function waterFlow(index,x,top,bottom) {
+function waterFlow(index,x,bottom,visibleTop) {
   const r=random(index+0x68a3);
   const style=r();
   const kind=style<.34?'cascade':style<.69?'stream':'drips';
   const width=kind==='cascade'?23+Math.floor(r()*20):kind==='stream'?5+Math.floor(r()*6):22+Math.floor(r()*25);
-  return {kind,x,top,bottom,width,phase:r()};
+  return {kind,x,top:-12,visibleTop,bottom,width,phase:r()};
 }
 function paintWaterFlow(flow,t) {
   const {kind,x,top,bottom,width,phase}=flow;
@@ -542,19 +542,24 @@ function backdrop(t) {
       const color=['#172938','#1b3141','#233b48'][layer];
       const edge=['#233947','#2a4250','#314b57'][layer];
       const taper=24+r()*58, lean=3+r()*16;
+      const rims=[];
       for(let j=0;j<28;j++) {
         const arch=Math.sin(j*Math.PI/27);
         const tooth=Math.floor((taper*arch + Math.sin(j*.63)*lean)/3)*3;
         const rim=top+tooth, bank=base-Math.floor(tooth*.63);
-        fill(color,x+j*4,0,4,rim);
-        fill(edge,x+j*4,rim-2,4,2);
+        rims.push(rim);
         fill(color,x+j*4,bank,4,H-bank);
         if(j%4!==0) fill(edge,x+j*4,bank,4,2);
       }
       if(layer===2 && ((i%5)+5)%5===2) {
-        const flow=waterFlow(i,x+45,top+taper*.72,river);
+        const flow=waterFlow(i,x+45,river,rims[11]);
         waterfalls.push(flow);
         paintWaterFlow(flow,t);
+      }
+      for(let j=0;j<rims.length;j++) {
+        const rim=rims[j];
+        fill(color,x+j*4,0,4,rim);
+        fill(edge,x+j*4,rim-2,4,2);
       }
       for(let j=0;j<3;j++) {
         const y=top+(t*(30+layer*19)+r()*280)%280;
@@ -980,7 +985,7 @@ function updateWaterfallAudio(waterfalls) {
   const x=player.x-camera;
   for(const fall of waterfalls) {
     const dx=fall.x-x;
-    const dy=player.y-clamp(player.y,fall.top,fall.bottom);
+    const dy=player.y-clamp(player.y,fall.visibleTop,fall.bottom);
     const distance=Math.hypot(Math.max(0,Math.abs(dx)-fall.width/2),dy);
     if(distance<nearest) {
       nearest=distance;
