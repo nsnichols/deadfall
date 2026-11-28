@@ -2,7 +2,7 @@
 const TUNING = Object.freeze({
   gravity: 440,
   idealShotDistance: 100,
-  hookHeatPerShot: .1015625,
+  hookHeatPerShot: .11171875,
   hookCoolingRate: .25,
   hookRecoveryHeat: .5,
   waterfallCooling: .6,
