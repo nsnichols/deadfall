@@ -882,3 +882,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt cd54a2ca928731c9d73430f9c31db5f3ec96238b122c8207b7936dd261334832 -->
 
 > the grappling hook now needs to heat up a bit more per shot
+
+## Prompt 143
+
+<!-- codex-prompt 16fcfffc218fcb18a655fbdeae1d9f270d5cefda54640fb8e4189ae960b7810e -->
+
+> the character shouldn't go prone on guano if they are attached by the grappler. or if the hook is in flight and attaches after they went prone
