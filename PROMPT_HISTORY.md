@@ -1141,3 +1141,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 45f0810015718a3598ee7e0b8cc2b7615127c1612f9d7e5fbf2b3c5bfe6b5a8e -->
 
 > minimize the number of bats around the floating overhangs, to make it easier to navigate around them
+
+## Prompt 186
+
+<!-- codex-prompt ccb2e135a30179b9ada106908585c27977043570a999138182843e3e3b885eb3 -->
+
+> make the initial reel out use stiff rope physics for the first 2 meters from the anchor point, after that normal physics should take hold fully at 4 meters and stiff rope physics should fall off gradually from 2 to 4 meters from the anchor point
