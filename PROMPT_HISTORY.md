@@ -811,3 +811,14 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 9aa8efdaa05a31a9a50ebd86472071570f57d5162110cc1498325ffe59c63b56 -->
 
 > I want prompts like push or commit pruned from the prompt history. If it's only push or commit in the message, remove it
+
+## Prompt 132
+
+<!-- codex-prompt 1963fbc01f3649e8daa6fbd081e0f0b37d0287db0eec201dce101eee4aacbf6f -->
+
+> ok. Here are some changes I want to make:
+>
+> holding space should no longer be used to aim. 'w' should aim up and 's' should aim down instead.
+> Add a score bonus for fewer grappling hook shots. Do a calculation based on a minimal number of shots required to traverse the distance assuming no obstacles. The bonus should start at 2x and decrease down to 1x based on how optimal your shots were. show the the formula before you implement.
+> The grappling hook should have an overheating indicator and if it overheats, it should make a loud jammed noise any time someone tries to shoot until the heat dissipates. There should be a warning noise that gets louder as the grappling hook overheats. It should take 10 very close together shots to trigger the overheating.
+> after 1000 meters, the stalagtites and tremors should increase in frequency scaling from 1.25x more likely to 2x more likely at 2000m
