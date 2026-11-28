@@ -979,3 +979,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt ca449eb1a24962021c456ba4beceb0b45bd596177e9a20c7e795f6ed1c23a248 -->
 
 > ok, let's try implementing the bending behavior please
+
+## Prompt 159
+
+<!-- codex-prompt 3f28c7db35b104f474cab0b0bb73f4c7f6a32bfa50454860d40c96691f0d92ed -->
+
+> can you increase reel in/out speed by 10%?
