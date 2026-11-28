@@ -315,33 +315,78 @@ function holdingAim() {
 function aimKey(key) {
   return keys.has(key) && !spacePress.preHeldArrows.has(key);
 }
+function ropePath() {
+  const points=[{x:rope.x,y:rope.y},{x:player.x,y:player.y}];
+  // Split obstructed segments at the terrain point furthest into the line.
+  for(let pass=0;pass<16;pass++) {
+    let inserted=false;
+    for(let i=0;i<points.length-1;i++) {
+      const a=points[i],b=points[i+1],dx=b.x-a.x;
+      if(Math.abs(dx)<2) continue;
+      const count=Math.ceil(Math.abs(dx)/2);
+      let best=null,penetration=0;
+      for(let j=1;j<count;j++) {
+        const t=j/count,x=mix(a.x,b.x,t),y=mix(a.y,b.y,t);
+        const ceiling=rock(x),floor=rock(x,true);
+        const roofDepth=ceiling-y, floorDepth=floor<LAST_SOLID_LEDGE ? y-floor : 0;
+        if(roofDepth>penetration+.05) {
+          penetration=roofDepth;
+          best={x,y:ceiling-0+1.5};
+        }
+        if(floorDepth>penetration+.05) {
+          penetration=floorDepth;
+          best={x,y:floor-1.5};
+        }
+      }
+      if(best && Math.hypot(best.x-a.x,best.y-a.y)>1 &&
+        Math.hypot(best.x-b.x,best.y-b.y)>1) {
+        points.splice(i+1,0,best);
+        inserted=true;
+        break;
+      }
+    }
+    if(!inserted) break;
+  }
+  return points;
+}
+function ropeFixedLength(points) {
+  let length=0;
+  for(let i=1;i<points.length-1;i++) {
+    length+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+  }
+  return length;
+}
 function constrainRope(dt, aiming) {
   if (!rope) return;
-  const {x,y,length} = rope;
+  const points=ropePath();
+  const fixed=ropeFixedLength(points);
+  const {x,y}=points[points.length-2];
+  const length=Math.max(.01,rope.length-fixed);
   const dx=player.x-x, dy=player.y-y, distance=Math.hypot(dx,dy);
   if (distance < .001) return;
   const nx=dx/distance, ny=dy/distance;
   const radial=player.vx*nx+player.vy*ny;
   const reelIn=!aiming && pressed('ArrowUp'), reelOut=!aiming && pressed('ArrowDown');
   const rate=reelIn===reelOut ? 0 : reelIn ? -T.reelIn : T.reelOut;
-  rope.length=Math.max(T.minimumLine,length+rate*dt);
+  rope.length=Math.max(T.minimumLine,fixed+.01,rope.length+rate*dt);
+  const activeLength=rope.length-fixed;
   const payingUnderLoad = rate>0 && rope.taut && distance>=length && radial>0;
-  const pullingUnderLoad = rate<0 && distance>rope.length;
+  const pullingUnderLoad = rate<0 && distance>activeLength;
   if (payingUnderLoad || pullingUnderLoad) {
-    const radius = payingUnderLoad ? rope.length : Math.min(distance,length);
-    const targetRadius = payingUnderLoad ? radius : rope.length;
+    const radius = payingUnderLoad ? activeLength : Math.min(distance,length);
+    const targetRadius = payingUnderLoad ? radius : activeLength;
     const scale = payingUnderLoad ? length/radius : radius/targetRadius;
     const tangent = (-player.vx*ny+player.vy*nx)*scale;
     player.vx=-ny*tangent+nx*radial;
     player.vy=nx*tangent+ny*radial;
     if (payingUnderLoad) {
-      player.x=x+nx*rope.length;
-      player.y=y+ny*rope.length;
+      player.x=x+nx*activeLength;
+      player.y=y+ny*activeLength;
     }
   }
-  rope.taut = distance>=rope.length || payingUnderLoad;
+  rope.taut = distance>=activeLength || payingUnderLoad;
   if (!rope.taut) return;
-  player.x=x+nx*rope.length; player.y=y+ny*rope.length;
+  player.x=x+nx*activeLength; player.y=y+ny*activeLength;
   if (radial>0) {
     player.vx-=nx*radial;
     player.vy-=ny*radial;
@@ -350,20 +395,12 @@ function constrainRope(dt, aiming) {
 function batPosition(b,t) {
   return [b[0]+BAT_SWAY*Math.sin(t*1.55+b[2]),b[1]+BAT_BOB*Math.sin(t*2.05+b[2]*2)];
 }
-function lineSag() {
-  return Math.min(55, Math.max(0,rope.length-Math.hypot(player.x-rope.x,player.y-rope.y))*.6);
-}
 function ropeTouches(bx,by,radius) {
-  const dx=player.x-rope.x,dy=player.y-rope.y,sag=lineSag();
-  const segments=sag>1?8:1;
-  let ax=rope.x, ay=rope.y;
-  for(let i=1;i<=segments;i++) {
-    const t=i/segments;
-    const x=rope.x+dx*t, y=rope.y+dy*t+2*sag*t*(1-t);
-    const sx=x-ax, sy=y-ay;
-    const fraction=clamp(((bx-ax)*sx+(by-ay)*sy)/(sx*sx+sy*sy||1),0,1);
-    if(Math.hypot(bx-ax-sx*fraction,by-ay-sy*fraction)<radius) return true;
-    ax=x;ay=y;
+  const points=ropePath();
+  for(let i=1;i<points.length;i++) {
+    const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
+    const t=clamp(((bx-a.x)*dx+(by-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+    if(Math.hypot(bx-a.x-dx*t,by-a.y-dy*t)<radius) return true;
   }
   return false;
 }
@@ -468,7 +505,8 @@ function resetPumpTiming() {
   pumpTiming={turn:0,lastTurn:-2,streak:0,until:-1};
 }
 function applyPump(direction) {
-  const dx=player.x-rope.x, dy=player.y-rope.y;
+  const path=ropePath(), pivot=path[path.length-2];
+  const dx=player.x-pivot.x, dy=player.y-pivot.y;
   const radius=Math.hypot(dx,dy)||1;
   const side=dy<0?-1:1;
   const tx=dy/radius*side, ty=-dx/radius*side;
@@ -710,7 +748,9 @@ function step(dt) {
     if(player.x!==beforeX || player.y!==beforeY) {
       sweepPlayer(beforeX,beforeY,player.x,player.y);
       // Rock can block reeling. Keep enough line to reach the hero on this side.
-      rope.length=Math.max(rope.length,Math.hypot(player.x-rope.x,player.y-rope.y));
+      const path=ropePath();
+      const pivot=path[path.length-2];
+      rope.length=Math.max(rope.length,ropeFixedLength(path)+Math.hypot(player.x-pivot.x,player.y-pivot.y));
     }
   }
   const stillGrounded=onGround();
@@ -1660,20 +1700,6 @@ function paintDebris() {
     fill('#efdaa7',x+5,y+Math.cos(time*21)*2,2,2);
   }
 }
-function clipRopeToAir(fromX,toX) {
-  // Match the two-pixel columns used to draw the solid cave walls.
-  const first=Math.max(0,Math.floor((Math.min(fromX,toX)-2)/2)*2);
-  const last=Math.min(W,Math.max(fromX,toX)+2);
-  ctx.beginPath();
-  for(let x=first;x<last;x+=2) {
-    const world=camera+x;
-    const top=Math.max(0,rock(world));
-    const floor=rock(world,true);
-    const bottom=floor<LAST_SOLID_LEDGE ? Math.floor(floor) : H;
-    if(bottom>top) ctx.rect(x,top,Math.min(2,W-x),bottom-top);
-  }
-  ctx.clip();
-}
 function drawHookThermometer() {
   const x=14,y=14;
   ctx.save();
@@ -1730,22 +1756,22 @@ function render(t,sceneryTime=t) {
   const mountX=Math.round(x), mountY=Math.round(y);
   const hook=rope||shot;
   const hx=hook ? hook.x-camera : mountX, hy=hook ? hook.y : mountY;
-  const sag=rope ? lineSag() : 0;
-  const bendX=(mountX+hx)/2, bendY=(mountY+hy)/2+sag;
+  const path=rope ? ropePath() : null;
+  const pivot=rope ? path[path.length-2] : null;
   let angle=shot ? Math.atan2(shot.dy,shot.dx) : aimHeading();
-  if (hook && (rope || shot.distance>=17)) {
-    angle=sag>1 ? Math.atan2(bendY-mountY,bendX-mountX) : Math.atan2(hy-mountY,hx-mountX);
-  }
+  if(rope) angle=Math.atan2(pivot.y-player.y,pivot.x-player.x);
   const muzzleX=mountX+Math.cos(angle)*17, muzzleY=mountY+Math.sin(angle)*17;
   if(hook) {
     const color=heatColor(rope?.taut?'#ffd18d':rope?'#dbc2ac':'#fff2cd');
-    ctx.save();
-    clipRopeToAir(muzzleX,hx);
-    if(sag>1) {
-      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(muzzleX,muzzleY);
-      ctx.quadraticCurveTo(bendX,bendY,hx,hy);ctx.stroke();
-    } else if (rope || shot.distance>=17) line(color,muzzleX,muzzleY,hx,hy);
-    ctx.restore();
+    if(rope) {
+      ctx.strokeStyle=color;
+      ctx.beginPath();
+      ctx.moveTo(muzzleX,muzzleY);
+      for(let i=path.length-2;i>=0;i--) ctx.lineTo(path[i].x-camera,path[i].y);
+      ctx.stroke();
+    } else if(shot.distance>=17) {
+      line(color,muzzleX,muzzleY,hx,hy);
+    }
     if(rope) {
       const age=Math.max(0,time-rope.attachedAt);
       drawClaw(hx,hy,rope.clawAngle,2+Math.max(0,1-age/.09)*5);
