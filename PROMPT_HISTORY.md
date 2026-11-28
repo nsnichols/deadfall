@@ -1003,3 +1003,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 2d935efe4378e3f2e0835e2f8e4490d8818a76608af90316301c5f1e30283de5 -->
 
 > the outcroppings should also have mushrooms
+
+## Prompt 163
+
+<!-- codex-prompt 351eb5493bb72cd9fd65bfdf5b56bd0abb3a668438c3eab110005a7e142a5df6 -->
+
+> randomly
