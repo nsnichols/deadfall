@@ -582,7 +582,7 @@ function foregroundWaterfalls(minX,maxX) {
     const x=i*span+580+r()*650;
     const width=20+Math.floor(r()*18);
     if(x+width<minX || x>maxX) continue;
-    falls.push({x,width,top:Math.max(0,rock(x+width/2)),bottom:rock(x+width/2,true)});
+    falls.push({x,width,top:0,bottom:rock(x+width/2,true)});
   }
   return falls;
 }
