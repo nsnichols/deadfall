@@ -864,3 +864,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt fe6de632d32b4c9380793d2d6b4c98bd6eca467e064f0088503bb5f00402a123 -->
 
 > the guano can cause the character to look like they are bouncing off angled surfaces. Intead of doing that, the character should slip and fall and slide in the direction of the slope and then take a beat to stand up again. If the character is prone, it can't shoot the grappler.
+
+## Prompt 140
+
+<!-- codex-prompt 627717fd55139f0b782f1f41fc114a432ba66ea231c20c9fff83574a28b42af7 -->
+
+> ok, push
