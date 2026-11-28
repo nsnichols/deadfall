@@ -27,7 +27,7 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
-let soundClock, slideDirection, slickContact, jumpSteerUntil;
+let soundClock, slideDirection, slickContact, jumpSteerUntil, prone, standAt;
 let worldTime, hallucinationUntil, pickedMushrooms;
 let tremor, nextTremor, tremorRandom, fallingRocks, shatteredRocks, stunUntil;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
@@ -153,6 +153,7 @@ function reset(value) {
   shot = null;
   resetPumpTiming();
   slideDirection=0;
+  prone=false; standAt=0;
   slickContact=null;
   jumpSteerUntil=0;
   worldTime=hallucinationUntil=stunUntil=0;
@@ -173,7 +174,7 @@ function aimHeading() {
   return facing===1 ? aimPitch : Math.PI-aimPitch;
 }
 function fire() {
-  if(time<stunUntil) return;
+  if(time<stunUntil || prone) return;
   bufferedPump = null;
   if (rope || shot) {
     setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
@@ -513,14 +514,14 @@ function steerJump(direction) {
   face(direction);
 }
 function jump() {
-  if(time<stunUntil || slideDirection || !onGround() || player.vy<0) return;
+  if(time<stunUntil || prone || slideDirection || !onGround() || player.vy<0) return;
   player.vy=-T.jumpSpeed;
   jumpSteerUntil=time+T.jumpSteerWindow;
   if(!holdingAim()) steerJump(Number(pressed('ArrowRight'))-Number(pressed('ArrowLeft')));
   caveAudio.play('jump');
 }
 function moveDirection(direction) {
-  if(time<stunUntil) return;
+  if(time<stunUntil || prone) return;
   if(rope) requestPump(direction);
   else steerJump(direction);
 }
@@ -649,9 +650,13 @@ function step(dt) {
     aimPitch=pitch;
     if(turn) face(turn);
   }
+  if(prone && !slideDirection && grounded) {
+    if(!standAt) standAt=time+T.slipRecovery;
+    if(time>=standAt) {prone=false;standAt=0;}
+  }
   let walking=false;
   if (grounded && !rope && player.vy>=0 && !slideDirection) {
-    const walk=heldAim || time<stunUntil ? 0 : horizontal;
+    const walk=heldAim || time<stunUntil || prone ? 0 : horizontal;
     const slick=Math.abs(player.y-rockFloorAt(player.x))<.5 ? slickAt(player.x) : null;
     if(walk) {
       face(walk);
@@ -662,7 +667,10 @@ function step(dt) {
         } else if(slick!==slickContact) {
           slideDirection=walk;
         }
-        if(slideDirection) caveAudio.play('slip',slideDirection*.25);
+        if(slideDirection) {
+          prone=true; standAt=0;
+          caveAudio.play('slip',slideDirection*.25);
+        }
       }
       slickContact=slick;
     } else if(!slick) slickContact=null;
@@ -671,9 +679,9 @@ function step(dt) {
   }
   if (slideDirection && grounded) {
     if(slickGrade(slideDirection,T.slideSpeed*dt)<-T.guanoSlideGrade-1e-8) {
-      slideDirection=0;
-      player.vx=0;
-    } else player.vx=slideDirection*T.slideSpeed;
+      slideDirection=-slideDirection;
+    }
+    player.vx=slideDirection*T.slideSpeed;
   }
   const oldX=player.x, oldY=player.y;
   const drag = Math.exp(-(rope?.taut ? T.swingDrag : T.airDrag)*dt);
@@ -689,7 +697,7 @@ function step(dt) {
     reachedSlickEnd=(nextX-edge)*slideDirection>=0;
     if(reachedSlickEnd) nextX=edge;
   }
-  const hitWall=sweepPlayer(oldX,oldY,nextX,oldY+player.vy*dt,grounded,walking);
+  const hitWall=sweepPlayer(oldX,oldY,nextX,oldY+player.vy*dt,grounded,walking || Boolean(slideDirection));
   flyHook(dt);
   if (rope) {
     const beforeX=player.x,beforeY=player.y;
@@ -1279,7 +1287,14 @@ function hero(t, lamp) {
   const stride=rope ? Math.round(Math.sin(t*8)*clamp(Math.abs(player.vx)/60,0,2)) : sway;
   const step=slideDirection ? 2 : Math.abs(player.vx)>5 ? Math.round(Math.sin(player.x*.56)*2) : 0;
   const extension=rope ? Math.round(lean*2) : 0;
-  paintSurveyor(lamp,x,y,1,facing,{grounded,step,stride,extension});
+  if(prone) {
+    const recovery=standAt ? clamp((standAt-time)/T.slipRecovery,0,1) : 1;
+    ctx.save();
+    ctx.translate(x,y+FEET_OFFSET-3);
+    ctx.rotate(facing*recovery*Math.PI*.46);
+    paintSurveyor(lamp,0,-FEET_OFFSET+3,1,facing,{grounded:true});
+    ctx.restore();
+  } else paintSurveyor(lamp,x,y,1,facing,{grounded,step,stride,extension});
 }
 function paintSurveyor(lamp,x,y,size,direction,{grounded,step=0,stride=0,extension=0}) {
   ctx.save();
@@ -1748,7 +1763,7 @@ function render(t,sceneryTime=t) {
     fill('#c6fff0',tx,ty-RETICLE_RADIUS,1,RETICLE_RADIUS*2+1);
   }
   hero(t,lamp);
-  drawLauncher(mountX,mountY,angle);
+  if(!prone) drawLauncher(mountX,mountY,angle);
   paintForegroundWaterfalls(sceneryTime);
   if(shaking) ctx.restore();
   drawHookThermometer();
