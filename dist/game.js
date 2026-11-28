@@ -25,7 +25,7 @@ let spacePress = null;
 let hookHeat=0, hookJammed=false, hookShots=0, nextHeatWarning=0;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
-let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
+let seed, hash, chunks, player, rope, shot, detachedHooks, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
 let soundClock, slideDirection, slickContact, jumpSteerUntil, prone, standAt, slipFallDirection;
 let worldTime, hallucinationUntil, pickedMushrooms;
@@ -97,10 +97,19 @@ function chunk(i) {
     slant:(openingRandom()-.5)*178,
     depth:255+openingRandom()*102
   } : null;
+  const cavernRandom=random(i+0x6a431);
+  const deepCavern=i*CELL>=START_X+5000 && cavernRandom()<.36;
+  const outcrops=deepCavern ? Array.from({length:2},(_,n)=>({
+    x:i*CELL+48+n*105+cavernRandom()*32,
+    y:100+cavernRandom()*100,
+    rx:33+cavernRandom()*18,
+    ry:17+cavernRandom()*15,
+    foreground:cavernRandom()<.5
+  })) : [];
   const looseRandom=random(i+0x327ac);
   const offset=i===0 ? START_X-29 : 54+Math.floor(looseRandom()*144);
   const segment=Math.floor(offset/32);
-  const loose=i===0 || (i>0 && looseRandom()<T.looseRockChance*difficulty(i*CELL/10) &&
+  const loose=i===0 || (i>0 && !deepCavern && looseRandom()<T.looseRockChance*difficulty(i*CELL/10) &&
     (!opening || Math.abs(offset-opening.center)>opening.halfWidth+9))
     ? {x:i*CELL+offset,y:mix(roof[segment],roof[segment+1],offset/32-segment)-3,
       height:12+Math.floor(looseRandom()*14),radius:5+Math.floor(looseRandom()*4)}
@@ -111,7 +120,7 @@ function chunk(i) {
   const looseFloor=i>0 && shelf && floorRandom()<T.looseFloorChance
     ? {index:i,start:i*CELL+first*32,end:i*CELL+first*32+width,collapsed:false}
     : null;
-  const data = {roof,floor,decor,bats,slicks,opening,loose,looseFloor};
+  const data = {roof,floor,decor,bats,slicks,opening,loose,looseFloor,deepCavern,outcrops};
   if(bats.length && i*CELL>=T.batStart+T.batRamp*.35) {
     const stalks=data.mushroomStalks=stalkPatches(i,floor);
     const red=stalks.find(mushroom=>mushroom.color===redMushroom);
@@ -134,14 +143,26 @@ function rawFloor(x) {
 function rock(x, floor = false) {
   const i=Math.floor(x/CELL), offset=x-i*CELL;
   const p=offset/32, j=Math.floor(p);
-  const {roof,opening,looseFloor}=chunk(i);
+  const {roof,opening,looseFloor,deepCavern}=chunk(i);
   if(floor) return looseFloor?.collapsed && insideFloorSection(looseFloor,x) ? Infinity : rawFloor(x);
-  if(opening && Math.abs(offset-opening.center)<opening.halfWidth) return -Infinity;
+  if(deepCavern || (opening && Math.abs(offset-opening.center)<opening.halfWidth)) return -Infinity;
   return mix(roof[j],roof[j+1],p-j);
 }
 function solid(x,y) {
   const floor = rock(x,true);
   return y <= rock(x) || (floor < LAST_SOLID_LEDGE && y >= floor);
+}
+function outcropAt(x,y) {
+  const index=Math.floor(x/CELL);
+  for(let i=index-1;i<=index+1;i++) {
+    for(const rock of chunk(i).outcrops) {
+      if(Math.abs(x-rock.x)/rock.rx+Math.abs(y-rock.y)/rock.ry<1) return rock;
+    }
+  }
+  return null;
+}
+function hookSolid(x,y) {
+  return solid(x,y) || Boolean(outcropAt(x,y));
 }
 function reset(value) {
   hookHeat=0; hookJammed=false; hookShots=0; nextHeatWarning=0;
@@ -151,6 +172,7 @@ function reset(value) {
   player = {x:START_X,y:rock(START_X,true)-FEET_OFFSET,vx:0,vy:0};
   rope = null;
   shot = null;
+  detachedHooks=[];
   resetPumpTiming();
   slideDirection=0;
   prone=false; standAt=0; slipFallDirection=1;
@@ -197,15 +219,15 @@ function fire() {
 }
 function flyHook(dt) {
   if (!shot) return;
-  const distance = T.hookSpeed*dt;
-  const steps = Math.ceil(distance/2);
+  const distance = Math.min(T.hookSpeed*dt,H-shot.distance);
+  const steps = Math.max(1,Math.ceil(distance/2));
   for (let i=0;i<steps;i++) {
     let x = shot.x+shot.dx*distance/steps, y = shot.y+shot.dy*distance/steps;
-    if (solid(x,y)) {
+    if (hookSolid(x,y)) {
       let clear=0, blocked=1;
       for(let j=0;j<5;j++) {
         const mid=(clear+blocked)/2;
-        if(solid(mix(shot.x,x,mid),mix(shot.y,y,mid))) blocked=mid;
+        if(hookSolid(mix(shot.x,x,mid),mix(shot.y,y,mid))) blocked=mid;
         else clear=mid;
       }
       x=mix(shot.x,x,blocked);
@@ -227,6 +249,11 @@ function flyHook(dt) {
     shot.x=x; shot.y=y;
   }
   shot.distance += distance;
+  if(shot.distance>=H) {
+    detachedHooks.push({...shot,age:0});
+    shot=null;
+    setLineEvent('LINE EXHAUSTED');
+  }
 }
 function rockFloorAt(x) {
   let floor=Infinity;
@@ -329,6 +356,16 @@ function ropePath() {
         const t=j/count,x=mix(a.x,b.x,t),y=mix(a.y,b.y,t);
         const ceiling=rock(x),floor=rock(x,true);
         const roofDepth=ceiling-y, floorDepth=floor<LAST_SOLID_LEDGE ? y-floor : 0;
+        const outcrop=outcropAt(x,y);
+        if(outcrop) {
+          const extent=outcrop.ry*(1-Math.abs(x-outcrop.x)/outcrop.rx);
+          const top=outcrop.y-extent, bottom=outcrop.y+extent;
+          const depth=Math.min(y-top,bottom-y);
+          if(depth>penetration+.05) {
+            penetration=depth;
+            best={x,y:y-outcrop.y<0 ? top-1.5 : bottom+1.5};
+          }
+        }
         if(roofDepth>penetration+.05) {
           penetration=roofDepth;
           best={x,y:ceiling-0+1.5};
@@ -654,6 +691,12 @@ function paintForegroundWaterfalls(t) {
   }
 }
 function step(dt) {
+  detachedHooks=detachedHooks.filter(hook=>{
+    hook.age+=dt;
+    hook.x+=hook.dx*T.hookSpeed*dt;
+    hook.y+=hook.dy*T.hookSpeed*dt;
+    return hook.age<2 && hook.x>camera-W && hook.x<camera+W*2 && hook.y>-H && hook.y<H*2;
+  });
   if(!shot) hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
   if(hookJammed && hookHeat<=T.hookRecoveryHeat) hookJammed=false;
   if(hookHeat>=.6 && time>=nextHeatWarning) {
@@ -1451,8 +1494,8 @@ function roofShafts() {
   const shafts=[];
   const first=Math.floor((camera-160)/CELL),last=Math.floor((camera+W+160)/CELL);
   for(let i=first;i<=last;i++) {
-    const {opening}=chunk(i);
-    if(!opening) continue;
+    const {opening,deepCavern}=chunk(i);
+    if(!opening || deepCavern) continue;
     const x=i*CELL+opening.center-camera;
     const {halfWidth,slant,depth}=opening;
     shafts.push({x,top:0,depth,slant,width:halfWidth+14,mouth:halfWidth-2});
@@ -1700,6 +1743,23 @@ function paintDebris() {
     fill('#efdaa7',x+5,y+Math.cos(time*21)*2,2,2);
   }
 }
+function paintOutcrops(foreground) {
+  const first=Math.floor((camera-80)/CELL),last=Math.floor((camera+W+80)/CELL);
+  for(let i=first;i<=last;i++) {
+    for(const rock of chunk(i).outcrops) {
+      if(rock.foreground!==foreground) continue;
+      ctx.save();
+      ctx.globalAlpha=foreground?.58:1;
+      const x=rock.x-camera;
+      for(let row=-Math.floor(rock.ry);row<=rock.ry;row+=2) {
+        const half=Math.max(0,rock.rx*(1-Math.abs(row)/rock.ry));
+        fill(foreground?'#343440':'#384454',x-half,rock.y+row,half*2,2);
+        if(row<0 && row%6===0) fill(foreground?'#806c71':'#60717b',x-half,rock.y+row,half*1.2,1);
+      }
+      ctx.restore();
+    }
+  }
+}
 function drawHookThermometer() {
   const x=14,y=14;
   ctx.save();
@@ -1735,6 +1795,7 @@ function render(t,sceneryTime=t) {
   const strength=clamp(hallucinationUntil-time,0,1);
   const waterfalls=backdrop(sceneryTime,strength);
   const mushrooms=terrain(sceneryTime,strength);
+  paintOutcrops(false);
   const lamp=helmetLamp(t);
   foreground(sceneryTime,strength);
   drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength);
@@ -1782,8 +1843,15 @@ function render(t,sceneryTime=t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
+  for(const hook of detachedHooks) {
+    const angle=Math.atan2(hook.dy,hook.dx);
+    drawClaw(hook.x-camera,hook.y,angle,8);
+    line('#aa9b91',hook.x-camera-Math.cos(angle)*10,hook.y-Math.sin(angle)*10,
+      hook.x-camera-Math.cos(angle)*38,hook.y-Math.sin(angle)*38);
+  }
   hero(t,lamp);
   if(!prone) drawLauncher(mountX,mountY,angle);
+  paintOutcrops(true);
   paintForegroundWaterfalls(sceneryTime);
   if(!rope || touchAiming || pressed('w') || pressed('s')) {
     const heading=aimHeading();
