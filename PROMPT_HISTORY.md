@@ -967,3 +967,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 1b7d39e3c2aab2b18615963129346c33078620f662552d5cec92705ecee3ef45 -->
 
 > ok, increase the heat per shot by 10% more
+
+## Prompt 157
+
+<!-- codex-prompt 89d249447ee0082a6bf9df9e0a1ae50f8072c4b7d9b781a052d98d255a57df72 -->
+
+> is it possible to make sure the rope doesn't clip through terrain?it should rest on the terrain and bend, not go behind the terrain
