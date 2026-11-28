@@ -906,3 +906,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 798f1114cbf2746738c400c7c9853dc8d95e5afaa44701468a040e095a95b9db -->
 
 > not try to look like a grappling hook
+
+## Prompt 147
+
+<!-- codex-prompt d86663604a60ee45876d0b87805a00c8341528b9284cf142215483164425cc6e -->
+
+> when sliding on guano the slide should extend a bit beyond the slippery part.
