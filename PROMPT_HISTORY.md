@@ -1033,3 +1033,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt e2d729464db859ae59385867164a94ffc24fd5e6f0a609e56afc264ea032a2ca -->
 
 > umm, afaict the outcropping mushrooms still don't glow
+
+## Prompt 168
+
+<!-- codex-prompt 1c474d47555f0225a3ae1866ab505890a7e0d69136a52ffc85ebcb9bc14b9be7 -->
+
+> the roof sections are still really hard to see visually. there should be hanging micelium that is illuminated scattered across the roof and outcropping sections to help illuminate those areas.
