@@ -28,4 +28,4 @@ Phones and tablets show landscape touch controls. Drag the left pad to walk, ree
 
 Check deterministic seeds, hook attachment and release, air reattachment, slack and taut reel behavior, directional impulse limits, bat rope cuts, abyss deaths and local score persistence. The game uses plain HTML, CSS and JavaScript and runs without dependencies.
 
-Beyond 500 meters, seeded dark high-ceiling caverns open between roof sections. Foreground and background outcroppings provide grapple anchors while the explorer passes behind or in front of them. Hooks have a range equal to the game viewport height. A missed hook detaches and continues away while the launcher can fire again.
+Beyond 500 meters, seeded dark high-ceiling caverns open between roof sections. Solid outcroppings project from the background and provide walkable ledges and grapple anchors. Hooks have a range equal to the game viewport height. A missed hook detaches and continues away while the launcher can fire again.

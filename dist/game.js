@@ -158,14 +158,25 @@ function solid(x,y) {
   const floor = rock(x,true);
   return y <= rock(x) || (floor < LAST_SOLID_LEDGE && y >= floor);
 }
-function outcropAt(x,y) {
+function outcropBounds(rock,x) {
+  const dx=x-rock.x;
+  if(Math.abs(dx)>=rock.rx) return null;
+  const edge=Math.abs(dx)/rock.rx;
+  const taper=Math.max(0,(edge-.72)/.28);
+  const ridge=Math.round(Math.sin(dx*.11+rock.x)*2+Math.sin(dx*.23)*1.5);
+  const top=rock.y-rock.ry*.55+ridge+taper*rock.ry*.55;
+  const bottom=rock.y+rock.ry+Math.round(Math.sin(dx*.13+rock.x*.03)*4)-taper*rock.ry*.65;
+  return {top,bottom};
+}
+function nearbyOutcrops(x) {
   const index=Math.floor(x/CELL);
-  for(let i=index-1;i<=index+1;i++) {
-    for(const rock of chunk(i).outcrops) {
-      if(Math.abs(x-rock.x)/rock.rx+Math.abs(y-rock.y)/rock.ry<1) return rock;
-    }
-  }
-  return null;
+  return [...chunk(index-1).outcrops,...chunk(index).outcrops,...chunk(index+1).outcrops];
+}
+function outcropAt(x,y) {
+  return nearbyOutcrops(x).find(rock=>{
+    const bounds=outcropBounds(rock,x);
+    return bounds && y>=bounds.top && y<=bounds.bottom;
+  }) || null;
 }
 function hookSolid(x,y) {
   return solid(x,y) || Boolean(outcropAt(x,y));
@@ -271,6 +282,14 @@ function rockFloorAt(x) {
 }
 function floorAt(x,fromY=player.y) {
   let floor=rockFloorAt(x);
+  for(const outcrop of nearbyOutcrops(x)) {
+    for(const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
+      const bounds=outcropBounds(outcrop,x+offset);
+      if(bounds && fromY+FEET_OFFSET<=bounds.top+.05) {
+        floor=Math.min(floor,bounds.top-FEET_OFFSET);
+      }
+    }
+  }
   const first=Math.floor((x-42)/CELL),last=Math.floor((x+42)/CELL);
   for(let i=first;i<=last;i++) {
     for(const {caps} of shelfMushrooms(i)) {
@@ -286,7 +305,14 @@ function floorAt(x,fromY=player.y) {
   return floor;
 }
 function ceilingAt(x) {
-  return Math.max(rock(x-BODY_RADIUS),rock(x),rock(x+BODY_RADIUS))+8;
+  let ceiling=Math.max(rock(x-BODY_RADIUS),rock(x),rock(x+BODY_RADIUS))+8;
+  for(const outcrop of nearbyOutcrops(x)) {
+    for(const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
+      const bounds=outcropBounds(outcrop,x+offset);
+      if(bounds && player.y-8>=bounds.bottom-.05) ceiling=Math.max(ceiling,bounds.bottom+8);
+    }
+  }
+  return ceiling;
 }
 function slickAt(x) {
   return chunk(Math.floor(x/CELL)).slicks.find(({start,end})=>x>=start && x<end) || null;
@@ -320,7 +346,13 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false,walking=false) {
     const rise=y-bottom;
     const following=followFloor && dy>=0 && Math.abs(y-floorAt(x,y))<.5;
     const canClimb=following && travel>0 && rise<travel*MAX_WALK_GRADE-1e-8;
-    if(bottom<top || (nextY>bottom && rise>.05 && !canClimb) || (nextY<top && y<top-.05)) {
+    const sideBlocked=travel>0 && nearbyOutcrops(nextX).some(outcrop=>{
+      const edgeX=nextX+Math.sign(dx)*BODY_RADIUS;
+      const bounds=outcropBounds(outcrop,edgeX);
+      const previous=outcropBounds(outcrop,x+Math.sign(dx)*BODY_RADIUS);
+      return bounds && !previous && y+FEET_OFFSET>bounds.top+.05 && y-8<bounds.bottom-.05;
+    });
+    if(sideBlocked || bottom<top || (nextY>bottom && rise>.05 && !canClimb) || (nextY<top && y<top-.05)) {
       blockedX=true;
     } else {
       x=nextX;
@@ -364,8 +396,7 @@ function ropePath() {
         const roofDepth=ceiling-y, floorDepth=floor<LAST_SOLID_LEDGE ? y-floor : 0;
         const outcrop=outcropAt(x,y);
         if(outcrop) {
-          const extent=outcrop.ry*(1-Math.abs(x-outcrop.x)/outcrop.rx);
-          const top=outcrop.y-extent, bottom=outcrop.y+extent;
+          const {top,bottom}=outcropBounds(outcrop,x);
           const depth=Math.min(y-top,bottom-y);
           if(depth>penetration+.05) {
             penetration=depth;
@@ -1756,18 +1787,18 @@ function paintOutcrops(foreground) {
   const first=Math.floor((camera-80)/CELL),last=Math.floor((camera+W+80)/CELL);
   for(let i=first;i<=last;i++) {
     for(const rock of chunk(i).outcrops) {
-      if(rock.foreground!==foreground) continue;
+      if(foreground) continue;
       ctx.save();
-      ctx.globalAlpha=foreground?.58:1;
+      ctx.globalAlpha=1;
       const x=rock.x-camera;
       const r=random(Math.floor(rock.x)+0x724e);
-      const upper=foreground?'#514052':'#514052';
-      const base=foreground?'#121521':'#202635';
+      const upper='#534350';
+      const base='#121521';
       for(let dx=-Math.floor(rock.rx);dx<=rock.rx;dx+=2) {
-        const extent=rock.ry*(1-Math.abs(dx)/rock.rx);
-        const jag=Math.floor(r()*4);
-        const top=Math.round(rock.y-extent+jag);
-        const bottom=Math.round(rock.y+extent-jag*.4);
+        const bounds=outcropBounds(rock,rock.x+dx);
+        if(!bounds) continue;
+        const top=Math.round(bounds.top);
+        const bottom=Math.round(bounds.bottom);
         if(bottom<=top) continue;
         fill(base,x+dx,top,2,bottom-top);
         fill(upper,x+dx,top,2,Math.min(3,bottom-top));
@@ -1777,7 +1808,7 @@ function paintOutcrops(foreground) {
       const spikes=3+Math.floor(r()*4);
       for(let n=0;n<spikes;n++) {
         const dx=(r()-.5)*rock.rx*1.6;
-        const y=rock.y+rock.ry*(1-Math.abs(dx)/rock.rx)-2;
+        const y=outcropBounds(rock,rock.x+dx).bottom-2;
         const height=8+Math.floor(r()*16),width=3+Math.floor(r()*4);
         for(let row=0;row<height;row+=2) {
           const half=Math.max(1,Math.ceil(width*(1-row/height)));
@@ -1788,7 +1819,7 @@ function paintOutcrops(foreground) {
       const mushrooms=Math.floor(r()*4);
       for(let n=0;n<mushrooms;n++) {
         const dx=(r()-.5)*rock.rx*1.35;
-        const y=rock.y-rock.ry*(1-Math.abs(dx)/rock.rx)+2;
+        const y=outcropBounds(rock,rock.x+dx).top+2;
         const width=4+Math.floor(r()*5),height=4+Math.floor(r()*6);
         const colors=[['#9aca71','#507b43'],['#ed9b50','#a55638'],['#83cbd8','#4d839c']];
         const [cap,stem]=colors[Math.floor(r()*colors.length)];
@@ -1891,7 +1922,6 @@ function render(t,sceneryTime=t) {
   }
   hero(t,lamp);
   if(!prone) drawLauncher(mountX,mountY,angle);
-  paintOutcrops(true);
   paintForegroundWaterfalls(sceneryTime);
   if(!rope || touchAiming || pressed('w') || pressed('s')) {
     const heading=aimHeading();
