@@ -930,3 +930,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 832c7d751cccb67b5a0d28b5edda2fdf7cc7afa7f8c463f8d34532fcf36506d7 -->
 
 > are you sure? I don't see the reticle. I don't think it's working
+
+## Prompt 151
+
+<!-- codex-prompt fd6fd935dc22950a2f1a826058cb02c9b165ad7db312347f882c53601d3133b6 -->
+
+> I want to add goatcounter to the page so i can track traffic
