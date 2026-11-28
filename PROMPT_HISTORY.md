@@ -1027,3 +1027,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 4879ad8825e70e18049cd4f7e29bf3434e1b5b2e5bcb285b3242994b025877b5 -->
 
 > make sure the mushrooms on the floating outcroppings also glow. The cavern needs to be traversable. If you're going to remove roof sections, there needs to be enough outcroppings or the ability to build up enough speed to fling the character across the gap to the next shootable rock. The roof sections can be very hard to see in the dark, make sure there is a bit of light from hanging mushrooms or gems/gold sparkling in the light so that the user can tell the difference between no roof and a roof. The background parallax should also look different when there is no roof present, since the background stalagtites should also shift up and out of view.
+
+## Prompt 167
+
+<!-- codex-prompt e2d729464db859ae59385867164a94ffc24fd5e6f0a609e56afc264ea032a2ca -->
+
+> umm, afaict the outcropping mushrooms still don't glow
