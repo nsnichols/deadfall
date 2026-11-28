@@ -1093,3 +1093,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt ad853d20709433288ef0c0360bea3b0a31305417d422ab57525bc27b3fd885c3 -->
 
 > reduce the frequence of the micelium a bit more. it's still too common, introduce some dripping water from roof stalagtites. Also change the look of the fallling stalagtites. They look like ugly overlapping triangles they should merge cleanly into the existing roof while being the same color as they currently are
+
+## Prompt 178
+
+<!-- codex-prompt b8534c17bd302cd30722b13beb5b065af11fddd9ed090006fff160eb55069cc3 -->
+
+> when reeling in or out, the momentum should be increased another 10%, to allow the character to wrap around things like outcroppings and make the grappler easier to use to navigate around
