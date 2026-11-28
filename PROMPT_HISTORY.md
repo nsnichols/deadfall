@@ -1147,3 +1147,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt ccb2e135a30179b9ada106908585c27977043570a999138182843e3e3b885eb3 -->
 
 > make the initial reel out use stiff rope physics for the first 2 meters from the anchor point, after that normal physics should take hold fully at 4 meters and stiff rope physics should fall off gradually from 2 to 4 meters from the anchor point
+
+## Prompt 187
+
+<!-- codex-prompt f104a9415539f333256369fb6c2b9db6987fcd14f7a7ac3aa2c497d6ee3ebaa8 -->
+
+> left and right pumping should also be more powerful up to 2 meters from the anchor and then fall off to normal from 2 to 4 meters, existing behavior after 4 meters
