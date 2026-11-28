@@ -1647,17 +1647,26 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0,otherLights
   for(const light of otherLights) {
     if(light.filaments) {
       const {x,y,length,phase}=light;
+      const halo=ctx.createRadialGradient(x,y,0,x,y,38);
+      halo.addColorStop(0,'rgba(113,255,192,.28)');
+      halo.addColorStop(1,'rgba(113,255,192,0)');
+      fill(halo,x-38,y-38,76,76);
+      fill('#a9dfc0',x-7,y-2,14,3);
       for(let strand=-2;strand<=2;strand++) {
         const strandLength=length-(Math.abs(strand)*3);
         const sway=Math.round(Math.sin(t*1.3+phase+strand)*2);
         const startX=x+strand*3;
-        line('#6fc9a5',startX,y,startX+sway,y+strandLength);
-        fill('#baffd3',startX+sway,y+strandLength,2,2);
+        line('#b8ffd2',startX,y,startX+sway,y+strandLength);
+        fill('#d9ffe1',startX+sway-1,y+strandLength-1,3,3);
         if(strand%2===0) fill('#82dfbe',startX+sway-1,y+strandLength*.55,2,2);
       }
       continue;
     }
     if(!light.cap) continue;
+    const halo=ctx.createRadialGradient(light.x,light.y,0,light.x,light.y,25);
+    halo.addColorStop(0,light.halo);
+    halo.addColorStop(1,'rgba(0,0,0,0)');
+    fill(halo,light.x-25,light.y-25,50,50);
     fill(light.stem,light.x-1,light.y+2,2,light.height);
     fill(light.cap,light.x-light.width/2,light.y,light.width,3);
     fill('#f0ffe5',light.x-light.width/2+1,light.y,Math.max(1,light.width-2),1);
@@ -1852,17 +1861,17 @@ function paintOutcrops(foreground) {
         glowPoints.push({x:x+dx,y,glow:.85,radius:56,filaments:true,
           length:12+Math.floor(r()*11),phase:r()*Math.PI*2});
       }
-      const mushrooms=Math.floor(r()*4);
+      const mushrooms=2+Math.floor(r()*3);
       for(let n=0;n<mushrooms;n++) {
         const dx=(r()-.5)*rock.rx*1.35;
         const y=outcropBounds(rock,rock.x+dx).top+2;
         const width=4+Math.floor(r()*5),height=4+Math.floor(r()*6);
-        const colors=[['#9aca71','#507b43'],['#ed9b50','#a55638'],['#83cbd8','#4d839c']];
-        const [cap,stem]=colors[Math.floor(r()*colors.length)];
+        const colors=[['#9aca71','#507b43','rgba(142,255,105,.35)'],['#ed9b50','#a55638','rgba(255,151,62,.35)'],['#83cbd8','#4d839c','rgba(102,227,255,.35)']];
+        const [cap,stem,halo]=colors[Math.floor(r()*colors.length)];
         fill(stem,x+dx-1,y-height,2,height);
         fill(cap,x+dx-width/2,y-height-2,width,3);
         fill('#d6e6b6',x+dx-width/2+1,y-height-2,Math.max(1,width-2),1);
-        glowPoints.push({x:x+dx,y:y-height-2,glow:.8,radius:32,cap,stem,width,height});
+        glowPoints.push({x:x+dx,y:y-height-2,glow:.9,radius:42,cap,stem,halo,width,height});
       }
       ctx.restore();
     }
@@ -1880,7 +1889,7 @@ function roofGlow(t) {
       if(!Number.isFinite(y)) continue;
       const phase=r()*Math.PI*2;
       points.push({x:x-camera,y:y-2,glow:.82+.08*Math.sin(t*2+phase),
-        radius:58,filaments:true,length:10+Math.floor(r()*14),phase});
+        radius:78,filaments:true,length:18+Math.floor(r()*17),phase});
     }
   }
   return points;
@@ -1925,6 +1934,10 @@ function render(t,sceneryTime=t) {
   const lamp=helmetLamp(t);
   foreground(sceneryTime,strength);
   drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength,[...outcropGlow,...roofLights]);
+  for(let x=0;x<W;x+=2) {
+    const edge=rock(camera+x);
+    if(Number.isFinite(edge) && edge>=0 && edge<H) fill('#6a666f',x,edge-1,2,2);
+  }
   paintHallucination(sceneryTime,strength);
   paintBats(sceneryTime,strength,lamp);
   paintDebris();
