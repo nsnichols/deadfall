@@ -1159,3 +1159,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt b56190fecd6efb7dac85858082f533f82def2954b9263da5b57636b1a8035189 -->
 
 > ok, change the stiff rope behavior to be fully powered until 3m and fall off until 6m instead of 2m to 4m
+
+## Prompt 189
+
+<!-- codex-prompt d7aa8c663cb8d3f2f72d2ebb17552823a0a2d97f611f0c7f9a662be1662c4f22 -->
+
+> increase the heat of every shot by 10%
