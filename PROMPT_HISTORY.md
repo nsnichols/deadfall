@@ -936,3 +936,10 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt fd6fd935dc22950a2f1a826058cb02c9b165ad7db312347f882c53601d3133b6 -->
 
 > I want to add goatcounter to the page so i can track traffic
+
+## Prompt 152
+
+<!-- codex-prompt 7dd08620a5d711740e8da835588072e103aae005bf8e626e8ec330ac00fe41e6 -->
+
+> <script data-goatcounter="https://wantok.goatcounter.com/count"
+>         async src="//gc.zgo.at/count.js"></script>
