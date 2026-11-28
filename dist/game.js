@@ -22,6 +22,7 @@ const touchKeys = new Set();
 let touchAiming=false, mobilePortrait=false, mobileDisplay=false;
 const pressed=(key)=>keys.has(key) || touchKeys.has(key);
 let spacePress = null;
+let hookHeat=0, hookJammed=false, hookShots=0, nextHeatWarning=0, lastHookShot=0;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
@@ -54,6 +55,9 @@ function random(i) {
     v ^= v + Math.imul(v ^ v >>> 7, v | 61);
     return ((v ^ v >>> 14) >>> 0) / 4294967296;
   };
+}
+function difficulty(distance) {
+  return distance<1000 ? 1 : 1.25+.75*clamp((distance-1000)/1000,0,1);
 }
 function chunk(i) {
   if (chunks.has(i)) return chunks.get(i);
@@ -96,7 +100,7 @@ function chunk(i) {
   const looseRandom=random(i+0x327ac);
   const offset=i===0 ? START_X-29 : 54+Math.floor(looseRandom()*144);
   const segment=Math.floor(offset/32);
-  const loose=i===0 || (i>0 && looseRandom()<T.looseRockChance &&
+  const loose=i===0 || (i>0 && looseRandom()<T.looseRockChance*difficulty(i*CELL/10) &&
     (!opening || Math.abs(offset-opening.center)>opening.halfWidth+9))
     ? {x:i*CELL+offset,y:mix(roof[segment],roof[segment+1],offset/32-segment)-3,
       height:12+Math.floor(looseRandom()*14),radius:5+Math.floor(looseRandom()*4)}
@@ -140,6 +144,7 @@ function solid(x,y) {
   return y <= rock(x) || (floor < LAST_SOLID_LEDGE && y >= floor);
 }
 function reset(value) {
+  hookHeat=0; hookJammed=false; hookShots=0; nextHeatWarning=0; lastHookShot=0;
   seed = value;
   hash = hashSeed(seed);
   chunks = new Map();
@@ -176,6 +181,15 @@ function fire() {
     rope = shot = null;
     return;
   }
+  if(hookJammed) {
+    caveAudio.play('jam');
+    setLineEvent('HOOK OVERHEATED');
+    return;
+  }
+  hookShots++;
+  lastHookShot=time;
+  hookHeat=Math.min(1,hookHeat+T.hookHeatPerShot);
+  if(hookHeat>=.999) hookJammed=true;
   setLineEvent('');
   const heading=aimHeading();
   caveAudio.play('fire');
@@ -292,7 +306,7 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false,walking=false) {
 }
 
 function holdingAim() {
-  return spacePress!==null && performance.now()-spacePress.startedAt>=T.aimHoldMs;
+  return false;
 }
 function aimKey(key) {
   return keys.has(key) && !spacePress.preHeldArrows.has(key);
@@ -397,7 +411,7 @@ function updateTremor(dt) {
       }
     }
     tremor={dropAt:worldTime+T.tremorWarning,released:false,sections};
-    nextTremor=worldTime+T.tremorInterval+T.tremorVariance*tremorRandom();
+    nextTremor=worldTime+(T.tremorInterval+T.tremorVariance*tremorRandom())/difficulty(score());
     caveAudio.play('tremor');
     setLineEvent('TREMOR');
   }
@@ -560,6 +574,14 @@ function updateRunAudio(oldX,oldY,grounded,fallSpeed,previousLength) {
   }
 }
 function step(dt) {
+  if(time-lastHookShot>1) hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
+  if(hookJammed && hookHeat<=T.hookRecoveryHeat) hookJammed=false;
+  if(hookHeat>=.6 && time>=nextHeatWarning) {
+    caveAudio.play('heat',0,(hookHeat-.5)*2);
+    nextHeatWarning=time+.8;
+  }
+  const tilt=Number(pressed('s'))-Number(pressed('w'));
+  aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
   const worldStep=dt*(time<hallucinationUntil ? .5 : 1);
   worldTime+=worldStep;
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
@@ -1665,10 +1687,14 @@ function score() {return Math.floor((peak-START_X)/10);}
 function compareRuns(a,b) {
   return b.points-a.points || b.distance-a.distance;
 }
-function scoreRun(distance,elapsed) {
+function scoreRun(distance,elapsed,shots=hookShots) {
   const average=elapsed>0 ? distance/elapsed : 0;
   const bonus=Math.floor(distance*T.maxSpeedBonus*clamp(average/T.fullBonusSpeed,0,1));
-  return {distance,bonus,points:distance+bonus};
+  const speedMultiplier=distance ? (distance+bonus)/distance : 1;
+  const ideal=Math.max(1,Math.ceil(distance/T.idealShotDistance));
+  const shotMultiplier=1+(shots ? Math.min(1,ideal/shots)**2 : 1);
+  const points=Math.round(distance*speedMultiplier*shotMultiplier);
+  return {distance,bonus,points,shots,speedMultiplier,shotMultiplier};
 }
 function scoreMultiplier({distance,points}) {
   if(!distance) return '1.00';
@@ -1681,7 +1707,8 @@ function scoreMultiplier({distance,points}) {
 }
 
 function formatRunScore(result) {
-  return `${result.points} pts (${result.distance}m × ${scoreMultiplier(result)} speed bonus)`;
+  if(result.shotMultiplier===undefined) return `${result.points} pts (${result.distance}m × ${scoreMultiplier(result)} speed bonus)`;
+  return `${result.points} pts (${result.distance}m × ${result.speedMultiplier.toFixed(2)} speed × ${result.shotMultiplier.toFixed(2)} shots)`;
 }
 function finish() {
   deathEndsAt=performance.now()+T.deathScreenMs;
@@ -1797,20 +1824,18 @@ window.addEventListener('keydown',e=>{
     else if(mode==='pause' || mode==='scores') goBack();
     return;
   }
-  if(mode!=='run' || ![' ','Shift','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) return;
+  if(mode!=='run' || ![' ','Shift','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','s','W','S'].includes(key)) return;
   e.preventDefault();
   if(!e.repeat) caveAudio.unlock();
   if(key===' ') {
-    if(!e.repeat && spacePress===null) {
-      spacePress={startedAt:performance.now(),preHeldArrows:new Set(keys),aimed:false};
-    }
+    if(!e.repeat) fire();
     return;
   }
   if (key==='Shift') {
     if(!e.repeat) jump();
     return;
   }
-  keys.add(key);
+  keys.add(key.toLowerCase()==='w' || key.toLowerCase()==='s' ? key.toLowerCase() : key);
   if(e.repeat) return;
   if(holdingAim() && aimKey(key)) spacePress.aimed=true;
   if(key==='ArrowLeft'||key==='ArrowRight') {
@@ -1821,7 +1846,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{
   if(e.key!==' ') {
-    keys.delete(e.key);
+    keys.delete(e.key.toLowerCase()==='w' || e.key.toLowerCase()==='s' ? e.key.toLowerCase() : e.key);
     spacePress?.preHeldArrows.delete(e.key);
     return;
   }
@@ -1863,6 +1888,8 @@ function frame(now) {
   $('trip').hidden=remaining===0 || !['run','pause'].includes(mode);
   $('trip-bar').value=remaining;
   $('distance').textContent=`${score()}m`;
+  $('heat-bar').value=hookHeat;
+  $('heat-label').textContent=hookJammed?'HOOK JAMMED':'HOOK HEAT';
   $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':slideDirection?'SLIPPING':'READY';
   requestAnimationFrame(frame);
 }

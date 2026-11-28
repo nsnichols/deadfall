@@ -140,6 +140,8 @@ const caveAudio = (() => {
     const pitch=(type,from,to,length,volume,delay=0)=>tone(type,from,to,length,volume*strength,pan,offset+delay);
     const grit=(from,to,length,volume,delay=0,echo=false)=>texture(from,to,length,volume*strength,pan,offset+delay,echo);
     switch (cue) {
+      case 'jam': grit(820,110,.35,.45);pitch('sawtooth',145,65,.3,.30);break;
+      case 'heat': pitch('triangle',490,720,.12,.14);break;
       case 'fire': grit(3900,370,.19,.36);pitch('sawtooth',410,125,.13,.12);break;
       case 'latch': grit(2300,600,.12,.30);pitch('triangle',1040,560,.12,.19);pitch('sine',610,260,.16,.14,.035);break;
       case 'release': pitch('triangle',660,210,.14,.18);grit(1600,510,.095,.12);break;

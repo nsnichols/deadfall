@@ -1,6 +1,10 @@
 // Distances are in world pixels and rates are per second.
 const TUNING = Object.freeze({
   gravity: 440,
+  idealShotDistance: 100,
+  hookHeatPerShot: .1,
+  hookCoolingRate: .025,
+  hookRecoveryHeat: .25,
   looseRockChance: .32,
   looseFloorChance: .55,
   firstTremor: 1.8,
