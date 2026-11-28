@@ -1654,6 +1654,28 @@ function clipRopeToAir(fromX,toX) {
   }
   ctx.clip();
 }
+function drawHookThermometer() {
+  const x=14,y=14;
+  ctx.save();
+  ctx.globalAlpha=.85;
+  fill('#111a24',x,y,30,76);
+  fill('#34444a',x+2,y+2,26,72);
+  fill('#141c25',x+4,y+4,22,68);
+  // The claw forms the top of the thermometer and the handle holds the heat.
+  fill('#91a5a4',x+13,y+8,4,11);
+  fill('#91a5a4',x+7,y+8,4,7);
+  fill('#91a5a4',x+19,y+8,4,7);
+  fill('#91a5a4',x+9,y+15,12,4);
+  fill('#91a5a4',x+12,y+19,6,41);
+  fill('#91a5a4',x+9,y+59,12,9);
+  fill('#26323a',x+13,y+21,4,38);
+  fill('#26323a',x+11,y+60,8,6);
+  const level=Math.round(37*clamp(hookHeat,0,1));
+  fill(hookJammed?'#ff623e':'#df633d',x+14,y+59-level,2,level+5);
+  fill('#ffb677',x+13,y+63,4,2);
+  ctx.restore();
+}
+
 function render(t,sceneryTime=t) {
   const shaking=tremor && mode==='run' && !reducedMotion.matches;
   if(shaking) {
@@ -1729,6 +1751,7 @@ function render(t,sceneryTime=t) {
   drawLauncher(mountX,mountY,angle);
   paintForegroundWaterfalls(sceneryTime);
   if(shaking) ctx.restore();
+  drawHookThermometer();
   return waterfalls;
 }
 function score() {return Math.floor((peak-START_X)/10);}
@@ -1936,8 +1959,6 @@ function frame(now) {
   $('trip').hidden=remaining===0 || !['run','pause'].includes(mode);
   $('trip-bar').value=remaining;
   $('distance').textContent=`${score()}m`;
-  $('heat-bar').value=hookHeat;
-  $('heat-label').textContent=hookJammed?'HOOK JAMMED':'HOOK HEAT';
   $('rope').textContent=lineEventTime?lineEvent:rope?(rope.taut?'LINE TAUT':'LINE SLACK'):shot?'HOOK OUT':slideDirection?'SLIPPING':'READY';
   requestAnimationFrame(frame);
 }

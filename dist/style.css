@@ -270,5 +270,3 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffe1a3;outline-offse
 @media(prefers-reduced-motion:reduce){
   #challenge-fireworks{display:none}
 }
-
-#heat-label{font-size:11px;white-space:nowrap}#heat-bar{width:60px;height:8px;accent-color:#e78d5b}
