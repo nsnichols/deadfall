@@ -18,8 +18,8 @@ const TUNING = Object.freeze({
   debrisStun: .7,
   maxSpeedBonus: .5,
   fullBonusSpeed: 24, // meters per second
-  reelIn: 155,
-  reelOut: 175,
+  reelIn: 170.5,
+  reelOut: 192.5,
   minimumLine: 28,
   hookSpeed: 1050,
   aimSpeed: 2.5,
