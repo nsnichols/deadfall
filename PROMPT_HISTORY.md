@@ -1111,3 +1111,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt e0d5b2ac1893bef5e9e681f1fc12b4e89745b3f6c5f5e7e8817fc8a19d8c1c2e -->
 
 > when the rope hits the limit, the clamp should hit the first thing and then fall rather than shooting across the screen. if it never hits anything it can be removed once no part of the rope is visible to the user anymore
+
+## Prompt 181
+
+<!-- codex-prompt 965e2877411a539b5be9aea512a2d05733f2523eafb0ff255c77ca69c55a4e8f -->
+
+> lighten the parallax background a bit behind the roof area if there is no roof, so it's clear there is no roof present
