@@ -96,6 +96,10 @@ def transcript_records(path, session):
     return records
 
 
+def is_git_command(text):
+    return bool(re.fullmatch(r"\s*(?:push|commit)(?:\s+(?:and\s+)?(?:push|commit))*[.!]?\s*", text, re.I))
+
+
 def section(number, key, text):
     quote = "\n".join(f"> {line}" if line else ">" for line in redact(text).splitlines())
     return f"## Prompt {number}\n\n<!-- codex-prompt {key} -->\n\n{quote}\n"
@@ -127,7 +131,7 @@ def record(records):
         number = max((int(n) for n in HEADING.findall(original)), default=0)
         added = []
         for key, text in records:
-            if key in existing:
+            if key in existing or is_git_command(text):
                 continue
             existing.add(key)
             number += 1

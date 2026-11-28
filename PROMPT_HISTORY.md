@@ -670,173 +670,143 @@ The user prompts from the Deadfall development session, in chronological order. 
 
 ## Prompt 108
 
-<!-- codex-prompt 0aa4a4f1d4127db47412fd59d10b38d8602b1a2542df6180db366a94c62a0eeb -->
-
-> push
-
-## Prompt 109
-
 <!-- codex-prompt 61f2dc22e1fe5b79a65b18555efbb48e10a84a79f6c65487595c25af76a09dd5 -->
 
 > the fullscreen button in mobile doesn't work and when you tap it it shows a message about safari that never goes away... what's the point of it?
 
-## Prompt 110
+## Prompt 109
 
 <!-- codex-prompt ff59f597652a75cf0fa8e1abd8d64d47dd0eac088d48b9d21304b6052f05e3cf -->
 
 > the rope shouldn't clip through terrain. when the character falls often times it looks like the rope is going straight through the terrain
 
-## Prompt 111
+## Prompt 110
 
 <!-- codex-prompt 750fa09e8d32fed4752dc9ca5264717c52b45a7ad745d1f4f43e5772af102985 -->
 
 > I want to make the final score more interesting. It should be distance with a speed bonus.
 
-## Prompt 112
+## Prompt 111
 
 <!-- codex-prompt 25251c650a46f6636353e066161c6740bf30ef2c9449284c28b2cf6cd4eb34b7 -->
 
 > Ok, I want to add additional perils. There should be loose stalagtites that break loose when there is a tremor. There should be periodic tremors that cause all loose stalagtites to fall. Falling debris will cut the rope or stun the character and make him fall if they hit him directly. There should be a rumble when a tremor starts. These should be relatively rare.
 
-## Prompt 113
+## Prompt 112
 
 <!-- codex-prompt 29fcf1156535897cb3b0c7a3d9e9072f79cfc51ad60eeee2f96f79471f75620f -->
 
 > I want to implement an option to share your score. It should render a cool little image with the game name and the distance x speed = final score formula
 
-## Prompt 114
+## Prompt 113
 
 <!-- codex-prompt 6b1e29126dbd29f66a8c3a15021eee617d8372fbd5269d29973210058c2dfd01 -->
 
 > commit the tremors stuff
 
-## Prompt 115
+## Prompt 114
 
 <!-- codex-prompt 3054c35de86bb2247a06db50128b2572e0260c2019abac7360f133fd755ebca4 -->
 
 > update on the sharing logic. it needs to include a link to the game that opens with the seed for the score. The score should also show the seed
 
-## Prompt 116
-
-<!-- codex-prompt e0f722191a4aca1c8b85ba802373a6f14cfe5a055230845a15e339cc6a3c1e85 -->
-
-> push
-
-## Prompt 117
+## Prompt 115
 
 <!-- codex-prompt 46f482279faf1738d257854e4ea12c3f6e22ccd2162632d0edaf52bf9541aca8 -->
 
 > Ok, the game over screen is too busy. the cave seed is duplicatd. the score can should be a single line with the formula in parenthesis. Remove the space between the number and m
 
-## Prompt 118
+## Prompt 116
 
 <!-- codex-prompt 9717c17bc7f52d3c98540821f5b9519331165c544a8720da234461dc51d0024b -->
 
 > I want the share to include the score in the url, and the start run text should be updated to 'Beat x pts' where x comes from the points in the url
 
-## Prompt 119
-
-<!-- codex-prompt 9b3f971a0abdf44caa6c3005457903a4140c08171fab2ba07ecc0b08f673500f -->
-
-> push
-
-## Prompt 120
+## Prompt 117
 
 <!-- codex-prompt 1d73f04f4e7efa9799f2dd11b9335d830b581517ae1ee8669df2e411eb65e86f -->
 
 > the stalagtites that can fall are a bit too obvious visually. make them still visible, but not so much so, have them crack and tremble a bit. Every seed should start out with at least one visible loose stalagtite and a tremor, so the user knows what to look for.
 
-## Prompt 121
-
-<!-- codex-prompt d87bd9ea9b859bbdffbe8d89163f3b935c196b9c942886556c96b810b968d3d0 -->
-
-> push
-
-## Prompt 122
+## Prompt 118
 
 <!-- codex-prompt 3e87287da5d02a65c06ec4615edb75052a6288ee05e23a1fd576961e6bfd3904 -->
 
 > the bonus should still be labeled as speed bonush in the score. Also, share score is being clipped. Make game over a little shorter and remove the cave seed label to make the game over box fit better
 
-## Prompt 123
+## Prompt 119
 
 <!-- codex-prompt dcaa45980f485448c4ed34797e15890025375575b79f512856da631a5466a6ce -->
 
 > speed bonus... not speed bonush
 
-## Prompt 124
+## Prompt 120
 
 <!-- codex-prompt cdbed7299699dd039ad127ece7ef86f6cd5485542068ca4816f8be33322504dd -->
 
 > the play this seed link doesn't really make a ton of sense. the share button should just copy that link if on a device that doesn't support sharing
 
-## Prompt 125
+## Prompt 121
 
 <!-- codex-prompt 90c2a50440e15fb1bf2dc40a055ae393d66d749969aae331aadcdc8890651256 -->
 
 > if you're in beat x pts mode, and you actually beat it, there should be some indicator on the screen that you did it. Maybe fireworks or something?
 
-## Prompt 126
+## Prompt 122
 
 <!-- codex-prompt e2fc8e443b1a3b747b8370a8f72c70ba62820e00f606204d65cc3733b19b12f4 -->
 
 > the tremors sound needs work. I needs to be a deep rumble that builds and then tails off
 
-## Prompt 127
+## Prompt 123
 
 <!-- codex-prompt 7857d8ff7141cb377b11438bebb8623b30d28c41b7d8a618a37ee45e759727dd -->
 
 > after you're done with that push
 
-## Prompt 128
+## Prompt 124
 
 <!-- codex-prompt 8621b73a21556f4aceec5679a9c7ad688d3783f3c9d04f02fd940d3a4fd36398 -->
 
 > the tremors still don't sound like an earthquake. it should be a deep rumble. maybe the entire screen can shake a bit. deep rumble
 
-## Prompt 129
+## Prompt 125
 
 <!-- codex-prompt 60df15d68637e65a1f0e90fd37b1a84fe2f6b944d74feb2c7ad773aafab286f1 -->
 
 > one final thing. walking up a slope on guano should be impossible. the character can only slide downhill once the slope is over 6% in the direction he is trying to move
 
-## Prompt 130
+## Prompt 126
 
 <!-- codex-prompt 564c93c22bd1d157b23034df286d964105b694c777ee4cd4d22a71de68f326b9 -->
 
 > push when you're done
 
-## Prompt 131
+## Prompt 127
 
 <!-- codex-prompt 7a4bc6a10e0425cf40d904c29c3992512987141598a10603e79509de4ceef206 -->
 
 > it sounds like an ocean wave not a deep grinding rumble
 
-## Prompt 132
+## Prompt 128
 
 <!-- codex-prompt 5cfe5b4e208918d2300490304b2023aa88fd200e56c9bdc0ec13f4f6e4778abb -->
 
 > there should be more echoing and the stalagtites that land on the ground should crash and crumble, not thump
 
-## Prompt 133
-
-<!-- codex-prompt 5b171e3c4eed45a3b0af0ee3713804ec07b18a014e5128597e0bf383de7a9737 -->
-
-> push
-
-## Prompt 134
+## Prompt 129
 
 <!-- codex-prompt 030fb2599904db3f6abe3e50bed52c9b64e803a896357d7795d7e9617e754d4b -->
 
 > I want you to do one final thing, and have random ground sections tremble during a tremor and then they should collapse as well leaving nothing behind but a fall into the abyss
 
-## Prompt 135
+## Prompt 130
 
 <!-- codex-prompt aaf268ec265f6e37692fdb27c278da44ef3018d075f348d6b2d152813bff7a03 -->
 
 > the commit and push
 
-## Prompt 136
+## Prompt 131
 
 <!-- codex-prompt 9aa8efdaa05a31a9a50ebd86472071570f57d5162110cc1498325ffe59c63b56 -->
 
