@@ -1117,3 +1117,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 965e2877411a539b5be9aea512a2d05733f2523eafb0ff255c77ca69c55a4e8f -->
 
 > lighten the parallax background a bit behind the roof area if there is no roof, so it's clear there is no roof present
+
+## Prompt 182
+
+<!-- codex-prompt bc524ee401844ce3fee641b6ee5805a10be5b58994058596ad48affdcaf70c13 -->
+
+> the w/s aiming while connected to the rope should leave the reticle visible for another half second before letting it fade
