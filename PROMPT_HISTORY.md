@@ -1045,3 +1045,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 36f0a7863087e954f4306b92cf333f4707202963861ce4e546db0b157573d4f0 -->
 
 > always push after committing
+
+## Prompt 170
+
+<!-- codex-prompt f9e0722edabf2a89755d8736f6acf1eb0bf4646cb97bf87f6b39f2da1e39bd25 -->
+
+> i don't see mushrooms glowing on outcroppings, or strings of glowing micelium on the roofs, or more visible roof sections... are you making the changes, None of them are showing up
