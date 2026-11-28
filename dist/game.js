@@ -249,40 +249,48 @@ function fire() {
   caveAudio.play('fire');
   shot = {x:player.x,y:player.y,dx:Math.cos(heading),dy:Math.sin(heading),distance:0};
 }
-function flyHook(dt) {
-  if (!shot) return;
-  const distance = Math.min(T.hookSpeed*dt,H-shot.distance);
-  const steps = Math.max(1,Math.ceil(distance/2));
-  for (let i=0;i<steps;i++) {
-    let x = shot.x+shot.dx*distance/steps, y = shot.y+shot.dy*distance/steps;
-    if (hookSolid(x,y)) {
-      let clear=0, blocked=1;
-      for(let j=0;j<5;j++) {
-        const mid=(clear+blocked)/2;
-        if(hookSolid(mix(shot.x,x,mid),mix(shot.y,y,mid))) blocked=mid;
-        else clear=mid;
-      }
-      x=mix(shot.x,x,blocked);
-      y=mix(shot.y,y,blocked);
-      const length = Math.hypot(x-player.x,y-player.y);
-      caveAudio.play('latch',(x-player.x)/320);
-      rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
-      prone=false;
-      standAt=0;
-      slideDirection=0;
-      slickContact=null;
-      pumps.clear();
-      bufferedPump = null;
-      resetPumpTiming();
-      swingDirection = Math.sign(player.vx);
-      shot = null;
-      return;
+function hookImpact(x,y,targetX,targetY) {
+  const steps=Math.max(1,Math.ceil(Math.hypot(targetX-x,targetY-y)/2));
+  for(let i=1;i<=steps;i++) {
+    let blocked=i/steps;
+    if(!hookSolid(mix(x,targetX,blocked),mix(y,targetY,blocked))) continue;
+    let clear=(i-1)/steps;
+    for(let j=0;j<5;j++) {
+      const mid=(clear+blocked)/2;
+      if(hookSolid(mix(x,targetX,mid),mix(y,targetY,mid))) blocked=mid;
+      else clear=mid;
     }
-    shot.x=x; shot.y=y;
+    return {x:mix(x,targetX,blocked),y:mix(y,targetY,blocked),
+      clearX:mix(x,targetX,clear),clearY:mix(y,targetY,clear)};
   }
+  return null;
+}
+function flyHook(dt) {
+  if(!shot) return;
+  const distance=Math.min(T.hookSpeed*dt,H-shot.distance);
+  const targetX=shot.x+shot.dx*distance, targetY=shot.y+shot.dy*distance;
+  const impact=hookImpact(shot.x,shot.y,targetX,targetY);
+  if(impact) {
+    const {x,y}=impact;
+    const length = Math.hypot(x-player.x,y-player.y);
+    caveAudio.play('latch',(x-player.x)/320);
+    rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
+    prone=false;
+    standAt=0;
+    slideDirection=0;
+    slickContact=null;
+    pumps.clear();
+    bufferedPump = null;
+    resetPumpTiming();
+    swingDirection = Math.sign(player.vx);
+    shot = null;
+    return;
+  }
+  shot.x=targetX;
+  shot.y=targetY;
   shot.distance += distance;
   if(shot.distance>=H) {
-    detachedHooks.push({...shot,age:0});
+    detachedHooks.push({...shot,angle:Math.atan2(shot.dy,shot.dx),falling:false,vy:0,restTime:0});
     shot=null;
     setLineEvent('LINE EXHAUSTED');
   }
@@ -752,13 +760,36 @@ function paintForegroundWaterfalls(t) {
     ctx.restore();
   }
 }
+function advanceDetachedHook(hook,dt) {
+  if(hook.restTime>0) {
+    hook.restTime+=dt;
+    return hook.restTime<.35;
+  }
+  const targetX=hook.x+(hook.falling ? 0 : hook.dx*T.hookSpeed*dt);
+  if(hook.falling) hook.vy+=T.gravity*dt;
+  const targetY=hook.y+(hook.falling ? hook.vy : hook.dy*T.hookSpeed)*dt;
+  const impact=hookImpact(hook.x,hook.y,targetX,targetY);
+  if(impact) {
+    hook.x=impact.clearX;
+    hook.y=impact.clearY;
+    if(hook.falling) hook.restTime=dt;
+    hook.falling=true;
+  } else {
+    hook.x=targetX;
+    hook.y=targetY;
+  }
+  if(hook.falling) {
+    const turn=Math.PI/2-hook.angle;
+    hook.angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*6);
+  }
+  const tailX=hook.x-Math.cos(hook.angle)*hook.distance;
+  const tailY=hook.y-Math.sin(hook.angle)*hook.distance;
+  const margin=16;
+  return Math.max(hook.x,tailX)>=camera-margin && Math.min(hook.x,tailX)<=camera+W+margin &&
+    Math.max(hook.y,tailY)>=-margin && Math.min(hook.y,tailY)<=H+margin;
+}
 function step(dt) {
-  detachedHooks=detachedHooks.filter(hook=>{
-    hook.age+=dt;
-    hook.x+=hook.dx*T.hookSpeed*dt;
-    hook.y+=hook.dy*T.hookSpeed*dt;
-    return hook.age<2 && hook.x>camera-W && hook.x<camera+W*2 && hook.y>-H && hook.y<H*2;
-  });
+  detachedHooks=detachedHooks.filter(hook=>advanceDetachedHook(hook,dt));
   if(!shot) hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
   if(hookJammed && hookHeat<=T.hookRecoveryHeat) hookJammed=false;
   if(hookHeat>=.6 && time>=nextHeatWarning) {
@@ -1094,6 +1125,12 @@ function backdrop(t,strength=0) {
     const y=river+3+i*13%(H-river-4);
     fill(i%5?ripples[0]:ripples[1],x,y,8+i%15,1);
     if(i%7===0) fill(ripples[2],x+3,y,4,1);
+  }
+  const openingLight=ctx.createLinearGradient(0,0,0,155);
+  openingLight.addColorStop(0,'rgba(103,139,166,.36)');
+  openingLight.addColorStop(1,'rgba(103,139,166,0)');
+  for(let x=0;x<W;x+=2) {
+    if(rock(camera+x)<=0) fill(openingLight,x,0,2,155);
   }
   return waterfalls;
 }
@@ -2039,10 +2076,14 @@ function render(t,sceneryTime=t) {
     }
   }
   for(const hook of detachedHooks) {
-    const angle=Math.atan2(hook.dy,hook.dx);
-    drawClaw(hook.x-camera,hook.y,angle,8);
-    line('#aa9b91',hook.x-camera-Math.cos(angle)*10,hook.y-Math.sin(angle)*10,
-      hook.x-camera-Math.cos(angle)*38,hook.y-Math.sin(angle)*38);
+    const {angle}=hook;
+    const x=hook.x-camera, y=hook.y;
+    const dx=Math.cos(angle), dy=Math.sin(angle);
+    ctx.save();
+    ctx.globalAlpha=1-hook.restTime/.35;
+    line('#aa9b91',x-dx*4,y-dy*4,x-dx*hook.distance,y-dy*hook.distance);
+    drawClaw(x,y,angle,8);
+    ctx.restore();
   }
   hero(t,lamp);
   if(!prone) drawLauncher(mountX,mountY,angle);
