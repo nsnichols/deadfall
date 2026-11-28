@@ -1087,3 +1087,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 418dfc207a515c9ae6073a3de347bcfc12dad5481afedafe43fbd91c7f3c364f -->
 
 > ok, the w/s to aim needs to be able to go in a full 360 degree circle right now there's no way to change the direction and fire the opposite direction the user is facing
+
+## Prompt 177
+
+<!-- codex-prompt ad853d20709433288ef0c0360bea3b0a31305417d422ab57525bc27b3fd885c3 -->
+
+> reduce the frequence of the micelium a bit more. it's still too common, introduce some dripping water from roof stalagtites. Also change the look of the fallling stalagtites. They look like ugly overlapping triangles they should merge cleanly into the existing roof while being the same color as they currently are
