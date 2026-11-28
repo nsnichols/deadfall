@@ -293,7 +293,7 @@ function flyHook(dt) {
   shot.y=targetY;
   shot.distance += distance;
   if(shot.distance>=H) {
-    detachedHooks.push({...shot,angle:Math.atan2(shot.dy,shot.dx),falling:false,vy:0,restTime:0});
+    detachedHooks.push({...shot,angle:Math.atan2(shot.dy,shot.dx),fallenLine:null,vy:0,restTime:0});
     shot=null;
     setLineEvent('LINE EXHAUSTED');
   }
@@ -763,33 +763,51 @@ function paintForegroundWaterfalls(t) {
     ctx.restore();
   }
 }
+function detachedLineVisible(a,b=a) {
+  const margin=16;
+  return Math.max(a.x,b.x)>=camera-margin && Math.min(a.x,b.x)<=camera+W+margin &&
+    Math.max(a.y,b.y)>=-margin && Math.min(a.y,b.y)<=H+margin;
+}
 function advanceDetachedHook(hook,dt) {
+  if(!hook.fallenLine) {
+    const targetX=hook.x+hook.dx*T.hookSpeed*dt, targetY=hook.y+hook.dy*T.hookSpeed*dt;
+    const impact=hookImpact(hook.x,hook.y,targetX,targetY);
+    hook.x=impact ? impact.clearX : targetX;
+    hook.y=impact ? impact.clearY : targetY;
+    if(!impact) {
+      return detachedLineVisible(hook,{x:hook.x-hook.dx*hook.distance,y:hook.y-hook.dy*hook.distance});
+    }
+    const segments=Math.ceil(hook.distance/16);
+    // Leave the line along the shot's path and drop each point in place.
+    hook.fallenLine=Array.from({length:segments+1},(_,i)=>{
+      const length=mix(4,hook.distance,i/segments);
+      return {x:hook.x-hook.dx*length,y:hook.y-hook.dy*length,vy:0,resting:false};
+    });
+    hook.lineRestTime=0;
+    return true;
+  }
+
   if(hook.restTime>0) {
     hook.restTime+=dt;
-    return hook.restTime<.35;
+  } else if(hook.y<=H+16) {
+    hook.vy+=T.gravity*dt;
+    const targetY=hook.y+hook.vy*dt;
+    const impact=hookImpact(hook.x,hook.y,hook.x,targetY);
+    hook.y=impact ? impact.clearY : targetY;
+    if(impact) hook.restTime=dt;
   }
-  const targetX=hook.x+(hook.falling ? 0 : hook.dx*T.hookSpeed*dt);
-  if(hook.falling) hook.vy+=T.gravity*dt;
-  const targetY=hook.y+(hook.falling ? hook.vy : hook.dy*T.hookSpeed)*dt;
-  const impact=hookImpact(hook.x,hook.y,targetX,targetY);
-  if(impact) {
-    hook.x=impact.clearX;
-    hook.y=impact.clearY;
-    if(hook.falling) hook.restTime=dt;
-    hook.falling=true;
-  } else {
-    hook.x=targetX;
-    hook.y=targetY;
+
+  for(const [i,point] of hook.fallenLine.entries()) {
+    if(point.resting || point.y>H+16) continue;
+    point.vy+=T.gravity*(.85+.24*Math.sin(i*.63))*dt;
+    const targetY=point.y+point.vy*dt;
+    const impact=hookImpact(point.x,point.y,point.x,targetY);
+    point.y=impact ? impact.clearY : targetY;
+    point.resting=Boolean(impact);
   }
-  if(hook.falling) {
-    const turn=Math.PI/2-hook.angle;
-    hook.angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*6);
-  }
-  const tailX=hook.x-Math.cos(hook.angle)*hook.distance;
-  const tailY=hook.y-Math.sin(hook.angle)*hook.distance;
-  const margin=16;
-  return Math.max(hook.x,tailX)>=camera-margin && Math.min(hook.x,tailX)<=camera+W+margin &&
-    Math.max(hook.y,tailY)>=-margin && Math.min(hook.y,tailY)<=H+margin;
+  if(hook.fallenLine.every(point=>point.resting || point.y>H+16)) hook.lineRestTime+=dt;
+  return (hook.restTime<.35 && detachedLineVisible(hook)) ||
+    (hook.lineRestTime<.35 && hook.fallenLine.some((point,i,points)=>detachedLineVisible(point,points[i-1])));
 }
 function step(dt) {
   detachedHooks=detachedHooks.filter(hook=>advanceDetachedHook(hook,dt));
@@ -2079,12 +2097,21 @@ function render(t,sceneryTime=t) {
     }
   }
   for(const hook of detachedHooks) {
-    const {angle}=hook;
+    const {angle,fallenLine}=hook;
     const x=hook.x-camera, y=hook.y;
-    const dx=Math.cos(angle), dy=Math.sin(angle);
     ctx.save();
-    ctx.globalAlpha=1-hook.restTime/.35;
-    line('#aa9b91',x-dx*4,y-dy*4,x-dx*hook.distance,y-dy*hook.distance);
+    if(fallenLine) {
+      ctx.globalAlpha=Math.max(0,1-hook.lineRestTime/.35);
+      ctx.strokeStyle='#aa9b91';
+      ctx.beginPath();
+      ctx.moveTo(fallenLine[0].x-camera,fallenLine[0].y);
+      for(const point of fallenLine.slice(1)) ctx.lineTo(point.x-camera,point.y);
+      ctx.stroke();
+    } else {
+      const dx=hook.dx, dy=hook.dy;
+      line('#aa9b91',x-dx*4,y-dy*4,x-dx*hook.distance,y-dy*hook.distance);
+    }
+    ctx.globalAlpha=Math.max(0,1-hook.restTime/.35);
     drawClaw(x,y,angle,8);
     ctx.restore();
   }
