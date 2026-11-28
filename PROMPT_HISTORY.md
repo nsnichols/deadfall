@@ -870,3 +870,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 627717fd55139f0b782f1f41fc114a432ba66ea231c20c9fff83574a28b42af7 -->
 
 > ok, push
+
+## Prompt 141
+
+<!-- codex-prompt c239026d607b34ecb1d73a5dc9734a054465b464d3844611e0dff2d5cbcf5fb8 -->
+
+> foreground waterfalls should fall from above the ceiling
