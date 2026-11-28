@@ -924,3 +924,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt f27fceaa0973ed1d00e1db84c95ceb4ce720281899845c67ff05247122f37a18 -->
 
 > w and s dont' work to allow aiming while connected. that's not right. increase the heat per shot by another 25%
+
+## Prompt 150
+
+<!-- codex-prompt 832c7d751cccb67b5a0d28b5edda2fdf7cc7afa7f8c463f8d34532fcf36506d7 -->
+
+> are you sure? I don't see the reticle. I don't think it's working
