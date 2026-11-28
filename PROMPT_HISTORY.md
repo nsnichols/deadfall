@@ -997,3 +997,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 86d4ee69cca850495d858fb5981168f45498a706fd2a852957ca56f00e7b064b -->
 
 > the out croppings need to look like normal terrain, floating the the air though, have stalagtites hanging under them. The drips in waterfalls aren't occluded in the same way the waterfalls themselves are. they need to be occluded in the same spots
+
+## Prompt 162
+
+<!-- codex-prompt 2d935efe4378e3f2e0835e2f8e4490d8818a76608af90316301c5f1e30283de5 -->
+
+> the outcroppings should also have mushrooms
