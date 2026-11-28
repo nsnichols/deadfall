@@ -573,8 +573,46 @@ function updateRunAudio(oldX,oldY,grounded,fallSpeed,previousLength) {
     soundClock.bat=worldTime+.64+closest/range*.85;
   }
 }
+function foregroundWaterfalls(minX,maxX) {
+  const falls=[];
+  const span=1536;
+  for(let i=Math.floor(minX/span)-1;i<=Math.floor(maxX/span);i++) {
+    if(i<0) continue;
+    const r=random(i+0x743d);
+    const x=i*span+580+r()*650;
+    const width=20+Math.floor(r()*18);
+    if(x+width<minX || x>maxX) continue;
+    falls.push({x,width,top:Math.max(0,rock(x+width/2)),bottom:rock(x+width/2,true)});
+  }
+  return falls;
+}
+function inWaterfall(x,y,fall) {
+  return x>=fall.x && x<=fall.x+fall.width && y>=fall.top && y<fall.bottom;
+}
+function heatColor(color) {
+  const amount=clamp(hookHeat,0,1)*.85;
+  const value=parseInt(color.slice(1),16);
+  const r=Math.round(mix(value>>16,255,amount));
+  const g=Math.round(mix(value>>8&255,45,amount));
+  const b=Math.round(mix(value&255,26,amount));
+  return `rgb(${r},${g},${b})`;
+}
+function paintForegroundWaterfalls(t) {
+  for(const fall of foregroundWaterfalls(camera,camera+W)) {
+    const x=fall.x-camera;
+    const bottom=Math.min(H,fall.bottom);
+    ctx.save();
+    ctx.globalAlpha=.38;
+    fill('#497d8d',x,fall.top,fall.width,bottom-fall.top);
+    for(let j=2;j<fall.width;j+=5) {
+      const y=fall.top+((t*135+j*31)%(bottom-fall.top+40))-20;
+      fill('#b1e0df',x+j,y,2,15+j%9);
+    }
+    ctx.restore();
+  }
+}
 function step(dt) {
-  if(time-lastHookShot>1) hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
+  hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
   if(hookJammed && hookHeat<=T.hookRecoveryHeat) hookJammed=false;
   if(hookHeat>=.6 && time>=nextHeatWarning) {
     caveAudio.play('heat',0,(hookHeat-.5)*2);
@@ -582,6 +620,16 @@ function step(dt) {
   }
   const tilt=Number(pressed('s'))-Number(pressed('w'));
   aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
+  const hook=rope||shot;
+  const falls=foregroundWaterfalls(Math.min(player.x,hook?.x??player.x)-T.hookSpeed*dt,
+    Math.max(player.x,hook?.x??player.x)+T.hookSpeed*dt);
+  if(hook && falls.some(fall=>inWaterfall(hook.x,hook.y,fall) ||
+    (shot && inWaterfall(hook.x+hook.dx*T.hookSpeed*dt,hook.y+hook.dy*T.hookSpeed*dt,fall)))) {
+    hookHeat=Math.max(0,hookHeat-T.waterfallCooling*dt);
+  }
+  if(!rope && falls.some(fall=>inWaterfall(player.x,player.y,fall))) {
+    player.vy+=T.waterfallDownforce*dt;
+  }
   const worldStep=dt*(time<hallucinationUntil ? .5 : 1);
   worldTime+=worldStep;
   time+=dt; lineEventTime=Math.max(0,lineEventTime-dt);
@@ -1263,7 +1311,7 @@ function drawLauncher(x,y,angle) {
   line('#ffc28c',ax+dy,ay-dx,gripX+dy,gripY-dx);
   fill('#b46f52',gripX-1,gripY-1,3,3);
   for(let offset=-2;offset<=2;offset++) {
-    const color=['#262734','#8f9398','#c3c9c4','#5f6973','#262734'][offset+2];
+    const color=heatColor(['#262734','#8f9398','#c3c9c4','#5f6973','#262734'][offset+2]);
     line(color,gripX-dy*offset,gripY+dx*offset,muzzleX-dy*offset,muzzleY+dx*offset);
   }
   fill('#332a38',gripX-2-dy*2,gripY-2+dx*2,5,5);
@@ -1278,12 +1326,12 @@ function drawClaw(x,y,angle,spread) {
     const elbowY=y-dy*4+dx*side*spread;
     const tipX=x+dx*3-dy*side*(spread-2);
     const tipY=y+dy*3+dx*side*(spread-2);
-    line('#695069',x-dx*9,y-dy*9,elbowX,elbowY);
-    line('#eab878',elbowX,elbowY,tipX,tipY);
-    line('#fff0bf',tipX,tipY,tipX+dy*side*2,tipY-dx*side*2);
+    line(heatColor('#695069'),x-dx*9,y-dy*9,elbowX,elbowY);
+    line(heatColor('#eab878'),elbowX,elbowY,tipX,tipY);
+    line(heatColor('#fff0bf'),tipX,tipY,tipX+dy*side*2,tipY-dx*side*2);
   }
-  line('#8f6573',x-dx*9,y-dy*9,x,y);
-  fill('#f7d294',x-dx*6-1,y-dy*6-1,3,3);
+  line(heatColor('#8f6573'),x-dx*9,y-dy*9,x,y);
+  fill(heatColor('#f7d294'),x-dx*6-1,y-dy*6-1,3,3);
 }
 function drawClawSparks(x,y,angle,age) {
   if(age>=.24) return;
@@ -1653,7 +1701,7 @@ function render(t,sceneryTime=t) {
   }
   const muzzleX=mountX+Math.cos(angle)*17, muzzleY=mountY+Math.sin(angle)*17;
   if(hook) {
-    const color=rope?.taut?'#ffd18d':rope?'#dbc2ac':'#fff2cd';
+    const color=heatColor(rope?.taut?'#ffd18d':rope?'#dbc2ac':'#fff2cd');
     ctx.save();
     clipRopeToAir(muzzleX,hx);
     if(sag>1) {
@@ -1680,6 +1728,7 @@ function render(t,sceneryTime=t) {
   }
   hero(t,lamp);
   drawLauncher(mountX,mountY,angle);
+  paintForegroundWaterfalls(sceneryTime);
   if(shaking) ctx.restore();
   return waterfalls;
 }
