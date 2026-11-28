@@ -822,3 +822,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 > Add a score bonus for fewer grappling hook shots. Do a calculation based on a minimal number of shots required to traverse the distance assuming no obstacles. The bonus should start at 2x and decrease down to 1x based on how optimal your shots were. show the the formula before you implement.
 > The grappling hook should have an overheating indicator and if it overheats, it should make a loud jammed noise any time someone tries to shoot until the heat dissipates. There should be a warning noise that gets louder as the grappling hook overheats. It should take 10 very close together shots to trigger the overheating.
 > after 1000 meters, the stalagtites and tremors should increase in frequency scaling from 1.25x more likely to 2x more likely at 2000m
+
+## Prompt 133
+
+<!-- codex-prompt b9f0b0dff1e97e93e1ff90ebe53b2ce1c94ccf4c8420c332214ca5504bcdc936 -->
+
+> that should 1.25, not 1.5 x bonus
