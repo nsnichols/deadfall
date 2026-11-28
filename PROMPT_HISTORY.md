@@ -835,3 +835,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt aaf268ec265f6e37692fdb27c278da44ef3018d075f348d6b2d152813bff7a03 -->
 
 > the commit and push
+
+## Prompt 136
+
+<!-- codex-prompt 9aa8efdaa05a31a9a50ebd86472071570f57d5162110cc1498325ffe59c63b56 -->
+
+> I want prompts like push or commit pruned from the prompt history. If it's only push or commit in the message, remove it
