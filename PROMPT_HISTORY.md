@@ -876,3 +876,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt c239026d607b34ecb1d73a5dc9734a054465b464d3844611e0dff2d5cbcf5fb8 -->
 
 > foreground waterfalls should fall from above the ceiling
+
+## Prompt 142
+
+<!-- codex-prompt cd54a2ca928731c9d73430f9c31db5f3ec96238b122c8207b7936dd261334832 -->
+
+> the grappling hook now needs to heat up a bit more per shot
