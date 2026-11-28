@@ -1063,3 +1063,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 9ab11ca64eafc8835ecca85c8fce0068bba4e1014fc11e512a0b6682c69ee2d0 -->
 
 > don't ask for approval to commit
+
+## Prompt 173
+
+<!-- codex-prompt c37cc47666d3111c3d1983d80a64f06b391b5aae2a55b073079fa6b86c28c429 -->
+
+> Ok, i can see the hanging mushrooms now. But they are too frequent, and the part that attaches to the roof should always attach at the same angle as the roof section, it shouldn't be flag everywhere. vary the height more, some of the strings should be quite long.
