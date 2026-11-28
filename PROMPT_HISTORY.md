@@ -973,3 +973,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 89d249447ee0082a6bf9df9e0a1ae50f8072c4b7d9b781a052d98d255a57df72 -->
 
 > is it possible to make sure the rope doesn't clip through terrain?it should rest on the terrain and bend, not go behind the terrain
+
+## Prompt 158
+
+<!-- codex-prompt ca449eb1a24962021c456ba4beceb0b45bd596177e9a20c7e795f6ed1c23a248 -->
+
+> ok, let's try implementing the bending behavior please
