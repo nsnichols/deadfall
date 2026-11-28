@@ -991,3 +991,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt ab4ff15a5c09bed39cba59df80c8030b19363f2306bf02624f33448d21d619f3 -->
 
 > Once we get past 500m, I would like to see there being larger gaps in the roof, sometimes whole sections without a roof at all, or a roof so far up that there still isn't any shaft of light coming through, and instead of that, there should be 'floating' rock segments, that are outcroppings attached to the front or back (from the user's perspective looking at the screen, not left/right front/back). There should be an indication that the character can swing behind rock (sort of see thru) if the rock is in the foreground, or in front, if the rock is attached to the background. The grappling hook needs to have a max range of the height of the screen. If it doesn't attach to anything after that distance, the rope should just keep traveling in the same direction detatched from the gun, and the user can fire again.
+
+## Prompt 161
+
+<!-- codex-prompt 86d4ee69cca850495d858fb5981168f45498a706fd2a852957ca56f00e7b064b -->
+
+> the out croppings need to look like normal terrain, floating the the air though, have stalagtites hanging under them. The drips in waterfalls aren't occluded in the same way the waterfalls themselves are. they need to be occluded in the same spots
