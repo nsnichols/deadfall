@@ -465,7 +465,9 @@ function constrainRope(dt, aiming) {
     const radius = payingUnderLoad ? activeLength : Math.min(distance,length);
     const targetRadius = payingUnderLoad ? radius : activeLength;
     const scale = payingUnderLoad ? length/radius : radius/targetRadius;
-    const tangent = (-player.vx*ny+player.vy*nx)*scale;
+    // Apply the reel boost over time so it stays consistent across physics step sizes.
+    const boost = activeLength===length ? 1 : T.reelMomentumPerSecond**dt;
+    const tangent = (-player.vx*ny+player.vy*nx)*scale*boost;
     player.vx=-ny*tangent+nx*radial;
     player.vy=nx*tangent+ny*radial;
     if (payingUnderLoad) {

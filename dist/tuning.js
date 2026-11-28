@@ -20,6 +20,7 @@ const TUNING = Object.freeze({
   fullBonusSpeed: 24, // meters per second
   reelIn: 170.5,
   reelOut: 192.5,
+  reelMomentumPerSecond: 1.10,
   minimumLine: 28,
   hookSpeed: 1050,
   aimSpeed: 2.5,
