@@ -682,6 +682,9 @@ function paintForegroundWaterfalls(t) {
     const bottom=Math.min(H,fall.bottom);
     ctx.save();
     ctx.globalAlpha=.38;
+    ctx.beginPath();
+    ctx.rect(x,fall.top,fall.width,Math.max(0,bottom-fall.top));
+    ctx.clip();
     fill('#497d8d',x,fall.top,fall.width,bottom-fall.top);
     for(let j=2;j<fall.width;j+=5) {
       const y=fall.top+((t*135+j*31)%(bottom-fall.top+40))-20;
@@ -1000,14 +1003,14 @@ function backdrop(t,strength=0) {
         waterfalls.push(flow);
         paintWaterFlow(flow,t,strength);
       }
+      for(let j=0;j<3;j++) {
+        const y=top+(t*(30+layer*19)+r()*280)%280;
+        fill('#4a7380',x+12+j*27,y,1,3);
+      }
       for(let j=0;j<rims.length;j++) {
         const rim=rims[j];
         fill(color,x+j*4,0,4,rim);
         fill(edge,x+j*4,rim-2,4,2);
-      }
-      for(let j=0;j<3;j++) {
-        const y=top+(t*(30+layer*19)+r()*280)%280;
-        fill('#4a7380',x+12+j*27,y,1,3);
       }
     }
     if(layer===0) {
@@ -1751,10 +1754,41 @@ function paintOutcrops(foreground) {
       ctx.save();
       ctx.globalAlpha=foreground?.58:1;
       const x=rock.x-camera;
-      for(let row=-Math.floor(rock.ry);row<=rock.ry;row+=2) {
-        const half=Math.max(0,rock.rx*(1-Math.abs(row)/rock.ry));
-        fill(foreground?'#343440':'#384454',x-half,rock.y+row,half*2,2);
-        if(row<0 && row%6===0) fill(foreground?'#806c71':'#60717b',x-half,rock.y+row,half*1.2,1);
+      const r=random(Math.floor(rock.x)+0x724e);
+      const upper=foreground?'#514052':'#514052';
+      const base=foreground?'#121521':'#202635';
+      for(let dx=-Math.floor(rock.rx);dx<=rock.rx;dx+=2) {
+        const extent=rock.ry*(1-Math.abs(dx)/rock.rx);
+        const jag=Math.floor(r()*4);
+        const top=Math.round(rock.y-extent+jag);
+        const bottom=Math.round(rock.y+extent-jag*.4);
+        if(bottom<=top) continue;
+        fill(base,x+dx,top,2,bottom-top);
+        fill(upper,x+dx,top,2,Math.min(3,bottom-top));
+        fill('#2f2b3a',x+dx,top+3,2,Math.min(5,Math.max(0,bottom-top-3)));
+        if(r()<.2) fill('#383042',x+dx,bottom-3,2,2);
+      }
+      const spikes=3+Math.floor(r()*4);
+      for(let n=0;n<spikes;n++) {
+        const dx=(r()-.5)*rock.rx*1.6;
+        const y=rock.y+rock.ry*(1-Math.abs(dx)/rock.rx)-2;
+        const height=8+Math.floor(r()*16),width=3+Math.floor(r()*4);
+        for(let row=0;row<height;row+=2) {
+          const half=Math.max(1,Math.ceil(width*(1-row/height)));
+          fill('#121521',x+dx-half,y+row,half*2,2);
+          if(row%4===0) fill('#514052',x+dx-half,y+row,half,1);
+        }
+      }
+      const mushrooms=Math.floor(r()*4);
+      for(let n=0;n<mushrooms;n++) {
+        const dx=(r()-.5)*rock.rx*1.35;
+        const y=rock.y-rock.ry*(1-Math.abs(dx)/rock.rx)+2;
+        const width=4+Math.floor(r()*5),height=4+Math.floor(r()*6);
+        const colors=[['#9aca71','#507b43'],['#ed9b50','#a55638'],['#83cbd8','#4d839c']];
+        const [cap,stem]=colors[Math.floor(r()*colors.length)];
+        fill(stem,x+dx-1,y-height,2,height);
+        fill(cap,x+dx-width/2,y-height-2,width,3);
+        fill('#d6e6b6',x+dx-width/2+1,y-height-2,Math.max(1,width-2),1);
       }
       ctx.restore();
     }
