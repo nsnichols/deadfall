@@ -888,3 +888,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 16fcfffc218fcb18a655fbdeae1d9f270d5cefda54640fb8e4189ae960b7810e -->
 
 > the character shouldn't go prone on guano if they are attached by the grappler. or if the hook is in flight and attaches after they went prone
+
+## Prompt 144
+
+<!-- codex-prompt 3c11fc013f30fd31c808843832e1414ec9963212ba609b373587fec766a5b2c4 -->
+
+> the character should fall back if they are traveling down the slope and fall forward if they are travelling up it (when slipping on guano in both situations) They should slide completely out of the guano before standing up. Make sure that a character that is prone and then has the hook connect and is swinging, is not blocked from using the grappling hook. Only when they are prone and not connected should they be blocked from using it.
