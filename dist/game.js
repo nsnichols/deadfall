@@ -1645,6 +1645,18 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0,otherLights
   }
   for(const mushroom of mushrooms) paintMushroom(mushroom);
   for(const light of otherLights) {
+    if(light.filaments) {
+      const {x,y,length,phase}=light;
+      for(let strand=-2;strand<=2;strand++) {
+        const strandLength=length-(Math.abs(strand)*3);
+        const sway=Math.round(Math.sin(t*1.3+phase+strand)*2);
+        const startX=x+strand*3;
+        line('#6fc9a5',startX,y,startX+sway,y+strandLength);
+        fill('#baffd3',startX+sway,y+strandLength,2,2);
+        if(strand%2===0) fill('#82dfbe',startX+sway-1,y+strandLength*.55,2,2);
+      }
+      continue;
+    }
     if(!light.cap) continue;
     fill(light.stem,light.x-1,light.y+2,2,light.height);
     fill(light.cap,light.x-light.width/2,light.y,light.width,3);
@@ -1834,6 +1846,12 @@ function paintOutcrops(foreground) {
           if(row%4===0) fill('#514052',x+dx-half,y+row,half,1);
         }
       }
+      for(let n=0;n<2;n++) {
+        const dx=(n-.5)*rock.rx*.9+(r()-.5)*6;
+        const y=outcropBounds(rock,rock.x+dx).bottom-1;
+        glowPoints.push({x:x+dx,y,glow:.85,radius:56,filaments:true,
+          length:12+Math.floor(r()*11),phase:r()*Math.PI*2});
+      }
       const mushrooms=Math.floor(r()*4);
       for(let n=0;n<mushrooms;n++) {
         const dx=(r()-.5)*rock.rx*1.35;
@@ -1856,14 +1874,13 @@ function roofGlow(t) {
   for(let i=Math.floor(camera/CELL)-1;i<=Math.floor((camera+W)/CELL)+1;i++) {
     if(chunk(i).deepCavern) continue;
     const r=random(i+0x4983);
-    for(let j=0;j<3;j++) {
-      const x=i*CELL+35+j*80+r()*25;
+    for(let j=0;j<5;j++) {
+      const x=i*CELL+18+j*48+r()*24;
       const y=rock(x);
       if(!Number.isFinite(y)) continue;
-      const glow=.35+.12*Math.sin(t*2+r()*6);
-      fill('#bfa572',x-camera-2,y-1,4,3);
-      fill('#f0d99f',x-camera,y,2,2);
-      points.push({x:x-camera,y,glow,radius:24});
+      const phase=r()*Math.PI*2;
+      points.push({x:x-camera,y:y-2,glow:.82+.08*Math.sin(t*2+phase),
+        radius:58,filaments:true,length:10+Math.floor(r()*14),phase});
     }
   }
   return points;
