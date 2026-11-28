@@ -475,8 +475,8 @@ function ropeFixedLength(points) {
   }
   return length;
 }
-function payoutStiffness(distance) {
-  const blend=clamp((distance-T.stiffReelDistance)/(T.flexibleReelDistance-T.stiffReelDistance),0,1);
+function shortRopeStrength(distance) {
+  const blend=clamp((distance-T.shortRopeFullDistance)/(T.shortRopeEndDistance-T.shortRopeFullDistance),0,1);
   return 1-blend*blend*(3-2*blend);
 }
 function constrainRope(dt, aiming) {
@@ -495,7 +495,7 @@ function constrainRope(dt, aiming) {
   const activeLength=rope.length-fixed;
   const payingUnderLoad = rate>0 && rope.taut && distance>=length && radial>0;
   const pullingUnderLoad = rate<0 && distance>activeLength;
-  const stiffShare=rate>0 && activeLength>distance ? payoutStiffness(fixed+distance) : 0;
+  const stiffShare=rate>0 && activeLength>distance ? shortRopeStrength(fixed+distance) : 0;
   const payingRadius=payingUnderLoad ? activeLength : mix(distance,activeLength,stiffShare);
   if (payingUnderLoad || pullingUnderLoad || stiffShare>0) {
     const oldRadius=payingUnderLoad ? length : Math.min(distance,length);
@@ -647,7 +647,9 @@ function applyPump(direction) {
     pumpTiming.lastTurn=pumpTiming.turn;
     multiplier=T.pumpTurnBoost+(pumpTiming.streak-1)*T.pumpStreakBoost;
   }
-  const impulse=direction*mix(T.pump,T.maxPump,boost)*multiplier;
+  const anchorDistance=ropeFixedLength(path)+radius;
+  const shortRopeBoost=1+T.shortRopePumpBonus*shortRopeStrength(anchorDistance);
+  const impulse=direction*mix(T.pump,T.maxPump,boost)*multiplier*shortRopeBoost;
   const previousDirection=Math.sign(player.vx);
   player.vx+=tx*impulse;
   player.vy+=ty*impulse;
