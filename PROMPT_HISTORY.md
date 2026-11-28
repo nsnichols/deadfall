@@ -1051,3 +1051,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt f9e0722edabf2a89755d8736f6acf1eb0bf4646cb97bf87f6b39f2da1e39bd25 -->
 
 > i don't see mushrooms glowing on outcroppings, or strings of glowing micelium on the roofs, or more visible roof sections... are you making the changes, None of them are showing up
+
+## Prompt 171
+
+<!-- codex-prompt 3bd4ae81c98dd86ef7c09074a8cb31448ede1bb213d7a5c13ac1e05e08198d57 -->
+
+> also, update the github action that deploys to use node 24
