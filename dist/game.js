@@ -27,7 +27,7 @@ const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
 let swingDirection, bufferedPump, pumpTiming, leanDirection, leanUntil, lean;
-let soundClock, slideDirection, slickContact, jumpSteerUntil, prone, standAt;
+let soundClock, slideDirection, slickContact, jumpSteerUntil, prone, standAt, slipFallDirection;
 let worldTime, hallucinationUntil, pickedMushrooms;
 let tremor, nextTremor, tremorRandom, fallingRocks, shatteredRocks, stunUntil;
 let mode = 'title', previousMode, lineEvent, lineEventTime, cutFlash, deathEndsAt;
@@ -153,7 +153,7 @@ function reset(value) {
   shot = null;
   resetPumpTiming();
   slideDirection=0;
-  prone=false; standAt=0;
+  prone=false; standAt=0; slipFallDirection=1;
   slickContact=null;
   jumpSteerUntil=0;
   worldTime=hallucinationUntil=stunUntil=0;
@@ -174,7 +174,7 @@ function aimHeading() {
   return facing===1 ? aimPitch : Math.PI-aimPitch;
 }
 function fire() {
-  if(time<stunUntil || prone) return;
+  if(time<stunUntil || (prone && !rope)) return;
   bufferedPump = null;
   if (rope || shot) {
     setLineEvent(rope ? 'LINE RELEASED' : 'SHOT CANCELED');
@@ -673,6 +673,7 @@ function step(dt) {
         }
         if(slideDirection) {
           prone=true; standAt=0;
+          slipFallDirection=grade>0 ? -walk : walk;
           caveAudio.play('slip',slideDirection*.25);
         }
       }
@@ -682,7 +683,7 @@ function step(dt) {
     player.vx=walkingVelocity(walk,dt);
   }
   if (slideDirection && grounded) {
-    if(slickGrade(slideDirection,T.slideSpeed*dt)<-T.guanoSlideGrade-1e-8) {
+    if(slickAt(player.x)===slickContact && slickGrade(slideDirection,T.slideSpeed*dt)<-T.guanoSlideGrade-1e-8) {
       slideDirection=-slideDirection;
     }
     player.vx=slideDirection*T.slideSpeed;
@@ -697,7 +698,7 @@ function step(dt) {
   let nextX=oldX+player.vx*dt;
   let reachedSlickEnd=false;
   if(slideDirection) {
-    const edge=slideDirection>0 ? slickContact.end : slickContact.start-.001;
+    const edge=slideDirection>0 ? slickContact.end+BODY_RADIUS : slickContact.start-BODY_RADIUS-.001;
     reachedSlickEnd=(nextX-edge)*slideDirection>=0;
     if(reachedSlickEnd) nextX=edge;
   }
@@ -713,7 +714,7 @@ function step(dt) {
     }
   }
   const stillGrounded=onGround();
-  if(slideDirection && (hitWall || !stillGrounded || reachedSlickEnd || slickAt(player.x)!==slickContact)) {
+  if(slideDirection && (hitWall || !stillGrounded || reachedSlickEnd)) {
     slideDirection=0;
     if(stillGrounded && !rope) player.vx=0;
     slickContact=stillGrounded ? slickAt(player.x) : null;
@@ -1295,7 +1296,7 @@ function hero(t, lamp) {
     const recovery=standAt ? clamp((standAt-time)/T.slipRecovery,0,1) : 1;
     ctx.save();
     ctx.translate(x,y+FEET_OFFSET-3);
-    ctx.rotate(facing*recovery*Math.PI*.46);
+    ctx.rotate(slipFallDirection*recovery*Math.PI*.46);
     paintSurveyor(lamp,0,-FEET_OFFSET+3,1,facing,{grounded:true});
     ctx.restore();
   } else paintSurveyor(lamp,x,y,1,facing,{grounded,step,stride,extension});
@@ -1676,22 +1677,18 @@ function clipRopeToAir(fromX,toX) {
 function drawHookThermometer() {
   const x=14,y=14;
   ctx.save();
-  ctx.globalAlpha=.85;
-  fill('#111a24',x,y,30,76);
-  fill('#34444a',x+2,y+2,26,72);
-  fill('#141c25',x+4,y+4,22,68);
-  // The claw forms the top of the thermometer and the handle holds the heat.
-  fill('#91a5a4',x+13,y+8,4,11);
-  fill('#91a5a4',x+7,y+8,4,7);
-  fill('#91a5a4',x+19,y+8,4,7);
-  fill('#91a5a4',x+9,y+15,12,4);
-  fill('#91a5a4',x+12,y+19,6,41);
-  fill('#91a5a4',x+9,y+59,12,9);
-  fill('#26323a',x+13,y+21,4,38);
-  fill('#26323a',x+11,y+60,8,6);
-  const level=Math.round(37*clamp(hookHeat,0,1));
-  fill(hookJammed?'#ff623e':'#df633d',x+14,y+59-level,2,level+5);
-  fill('#ffb677',x+13,y+63,4,2);
+  ctx.globalAlpha=.9;
+  fill('#111a24',x,y,18,54);
+  fill('#34444a',x+1,y+1,16,52);
+  fill('#141c25',x+2,y+2,14,50);
+  fill('#9eafaa',x+6,y+5,6,34);
+  fill('#9eafaa',x+4,y+37,10,10);
+  fill('#26323a',x+8,y+7,2,32);
+  const level=Math.round(30*clamp(hookHeat,0,1));
+  const color=hookJammed?'#ff623e':'#df633d';
+  if(level) fill(color,x+8,y+39-level,2,level);
+  fill(color,x+6,y+39,6,6);
+  fill('#ffb677',x+7,y+40,2,2);
   ctx.restore();
 }
 
