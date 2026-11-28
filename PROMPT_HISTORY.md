@@ -955,3 +955,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 3e08197133bff69b4e10d6fe15d37d4ba44379a7970b0c236a0499a03b81a314 -->
 
 > ok, you messed up the reticle. it looked better before. change it back but make sure it shows when the character is swinging or in the air still
+
+## Prompt 155
+
+<!-- codex-prompt eb604bb6d1f24b3a0886bf91ad71b74f20ed3b1bf515ee6fa18bfb963abab704 -->
+
+> show it when the user is actively aiming when swinging, if the user isn't adjusting the aiming, it should not show the reticle while the user is connected
