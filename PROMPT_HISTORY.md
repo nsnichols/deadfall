@@ -1099,3 +1099,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt b8534c17bd302cd30722b13beb5b065af11fddd9ed090006fff160eb55069cc3 -->
 
 > when reeling in or out, the momentum should be increased another 10%, to allow the character to wrap around things like outcroppings and make the grappler easier to use to navigate around
+
+## Prompt 179
+
+<!-- codex-prompt 2146ba69fcb068a85c3fc1f14a1f3b042e28f630226277e0d5ea45396068852b -->
+
+> the outcroppings aren't holding the character up, they need to behave like terrain
