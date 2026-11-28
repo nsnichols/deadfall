@@ -1009,3 +1009,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 351eb5493bb72cd9fd65bfdf5b56bd0abb3a668438c3eab110005a7e142a5df6 -->
 
 > randomly
+
+## Prompt 164
+
+<!-- codex-prompt c50f61bfa613272903241cbc81e73a057fa066c03cab8eff8ba853a2c2ead41b -->
+
+> having outcroppings above other terrain should be relatively uncommon, though not unheard of
