@@ -900,3 +900,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 48f83fa5b866381998255ceff616be8dbaca3522f71dd1eaafd688a1319462d5 -->
 
 > the thermometer looks weird. change it to a small thermometer stead
+
+## Prompt 146
+
+<!-- codex-prompt 798f1114cbf2746738c400c7c9853dc8d95e5afaa44701468a040e095a95b9db -->
+
+> not try to look like a grappling hook
