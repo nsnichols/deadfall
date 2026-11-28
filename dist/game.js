@@ -178,7 +178,7 @@ function outcropBounds(rock,x) {
   if(Math.abs(dx)>=rock.rx) return null;
   const edge=Math.abs(dx)/rock.rx;
   const taper=Math.max(0,(edge-.72)/.28);
-  const ridge=Math.round(Math.sin(dx*.11+rock.x)*2+Math.sin(dx*.23)*1.5);
+  const ridge=Math.sin(dx*.11+rock.x)*2+Math.sin(dx*.23)*1.5;
   const top=rock.y-rock.ry*.55+ridge+taper*rock.ry*.55;
   const bottom=rock.y+rock.ry+Math.round(Math.sin(dx*.13+rock.x*.03)*4)-taper*rock.ry*.65;
   return {top,bottom};
@@ -295,15 +295,22 @@ function rockFloorAt(x) {
   }
   return floor;
 }
-function floorAt(x,fromY=player.y) {
+function outcropPlayerBounds(outcrop,x) {
+  let top=Infinity,bottom=-Infinity;
+  for(const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
+    const bounds=outcropBounds(outcrop,x+offset);
+    if(!bounds) continue;
+    top=Math.min(top,bounds.top-FEET_OFFSET);
+    bottom=Math.max(bottom,bounds.bottom+8);
+  }
+  return top<Infinity ? {top,bottom} : null;
+}
+function floorAt(x,fromY=player.y,fromX=x) {
   let floor=rockFloorAt(x);
   for(const outcrop of nearbyOutcrops(x)) {
-    for(const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
-      const bounds=outcropBounds(outcrop,x+offset);
-      if(bounds && fromY+FEET_OFFSET<=bounds.top+.05) {
-        floor=Math.min(floor,bounds.top-FEET_OFFSET);
-      }
-    }
+    const bounds=outcropPlayerBounds(outcrop,x);
+    const previous=fromX===x ? bounds : outcropPlayerBounds(outcrop,fromX);
+    if(bounds && fromY<=(previous ?? bounds).top+.05) floor=Math.min(floor,bounds.top);
   }
   const first=Math.floor((x-42)/CELL),last=Math.floor((x+42)/CELL);
   for(let i=first;i<=last;i++) {
@@ -319,13 +326,12 @@ function floorAt(x,fromY=player.y) {
   }
   return floor;
 }
-function ceilingAt(x) {
+function ceilingAt(x,fromY,fromX) {
   let ceiling=Math.max(rock(x-BODY_RADIUS),rock(x),rock(x+BODY_RADIUS))+8;
   for(const outcrop of nearbyOutcrops(x)) {
-    for(const offset of [-BODY_RADIUS,0,BODY_RADIUS]) {
-      const bounds=outcropBounds(outcrop,x+offset);
-      if(bounds && player.y-8>=bounds.bottom-.05) ceiling=Math.max(ceiling,bounds.bottom+8);
-    }
+    const bounds=outcropPlayerBounds(outcrop,x);
+    const previous=fromX===x ? bounds : outcropPlayerBounds(outcrop,fromX);
+    if(bounds && fromY>=(previous ?? bounds).bottom-.05) ceiling=Math.max(ceiling,bounds.bottom);
   }
   return ceiling;
 }
@@ -342,7 +348,7 @@ function onGround() {
 function walkingVelocity(direction,dt) {
   if(!direction) return 0;
   const stride=T.walkSpeed*dt, x=player.x, y=player.y;
-  const rise=floorAt(x+direction*stride,y)-floorAt(x,y);
+  const rise=floorAt(x+direction*stride,y,x)-floorAt(x,y);
   const grade=Math.abs(rise)/stride;
   if(!Number.isFinite(grade) || grade>=MAX_WALK_GRADE-1e-8) return direction*T.walkSpeed;
   const path=Math.hypot(1,grade);
@@ -356,16 +362,15 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false,walking=false) {
   for(let i=0;i<steps;i++) {
     const nextX=blockedX ? x : x+dx;
     const nextY=fromY+dy*(i+1);
-    const bottom=floorAt(nextX,y), top=ceilingAt(nextX);
+    const bottom=floorAt(nextX,y,x), top=ceilingAt(nextX,y,x);
     const travel=Math.abs(nextX-x);
     const rise=y-bottom;
     const following=followFloor && dy>=0 && Math.abs(y-floorAt(x,y))<.5;
     const canClimb=following && travel>0 && rise<travel*MAX_WALK_GRADE-1e-8;
     const sideBlocked=travel>0 && nearbyOutcrops(nextX).some(outcrop=>{
-      const edgeX=nextX+Math.sign(dx)*BODY_RADIUS;
-      const bounds=outcropBounds(outcrop,edgeX);
-      const previous=outcropBounds(outcrop,x+Math.sign(dx)*BODY_RADIUS);
-      return bounds && !previous && y+FEET_OFFSET>bounds.top+.05 && y-8<bounds.bottom-.05;
+      const bounds=outcropPlayerBounds(outcrop,nextX);
+      const previous=outcropPlayerBounds(outcrop,x);
+      return bounds && !previous && y>bounds.top+.05 && y<bounds.bottom-.05;
     });
     if(sideBlocked || bottom<top || (nextY>bottom && rise>.05 && !canClimb) || (nextY<top && y<top-.05)) {
       blockedX=true;
@@ -373,7 +378,7 @@ function sweepPlayer(fromX,fromY,toX,toY,followFloor=false,walking=false) {
       x=nextX;
     }
     const floor=x===nextX?bottom:floorAt(x,y);
-    const ceiling=x===nextX?top:ceilingAt(x);
+    const ceiling=x===nextX?top:ceilingAt(x,y,x);
     const canDescend=walking && travel>0 && floor-y<travel*MAX_WALK_GRADE-1e-8;
     if (following && (floor-y<=travel+.05 || canDescend)) {
       y=floor;
