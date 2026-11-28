@@ -99,13 +99,19 @@ function chunk(i) {
   } : null;
   const cavernRandom=random(i+0x6a431);
   const deepCavern=i*CELL>=START_X+5000 && cavernRandom()<.36;
-  const outcrops=deepCavern ? Array.from({length:2},(_,n)=>({
-    x:i*CELL+48+n*105+cavernRandom()*32,
-    y:100+cavernRandom()*100,
-    rx:33+cavernRandom()*18,
-    ry:17+cavernRandom()*15,
-    foreground:cavernRandom()<.5
-  })) : [];
+  const outcrops=deepCavern ? Array.from({length:2},(_,n)=>{
+    const offset=48+n*105+cavernRandom()*32;
+    const segment=Math.floor(offset/32);
+    const ground=mix(floor[segment],floor[segment+1],offset/32-segment);
+    const rock={
+      x:i*CELL+offset,
+      y:100+cavernRandom()*100,
+      rx:33+cavernRandom()*18,
+      ry:17+cavernRandom()*15,
+      foreground:cavernRandom()<.5
+    };
+    return ground>=LAST_SOLID_LEDGE || cavernRandom()<.15 ? rock : null;
+  }).filter(Boolean) : [];
   const looseRandom=random(i+0x327ac);
   const offset=i===0 ? START_X-29 : 54+Math.floor(looseRandom()*144);
   const segment=Math.floor(offset/32);
