@@ -120,6 +120,12 @@ function chunk(i) {
   }) : [];
   const outcrops=candidates.filter(candidate=>candidate.allowed).map(candidate=>candidate.rock);
   if(candidates.length && !outcrops.length) outcrops.push(candidates[0].rock);
+  if(outcrops.length && bats.length) {
+    const patrol=random(i+0x5b77);
+    // Leave most floating ledges clear and keep the occasional patrol below them.
+    bats.length=patrol()<.16 ? 1 : 0;
+    if(bats.length) bats[0][1]=Math.max(280,...outcrops.map(rock=>rock.y+rock.ry+BAT_BOB+36));
+  }
   const looseRandom=random(i+0x327ac);
   const offset=i===0 ? START_X-29 : 54+Math.floor(looseRandom()*144);
   const segment=Math.floor(offset/32);
@@ -135,7 +141,7 @@ function chunk(i) {
     ? {index:i,start:i*CELL+first*32,end:i*CELL+first*32+width,collapsed:false}
     : null;
   const data = {roof,floor,decor,bats,slicks,opening,loose,looseFloor,deepCavern,outcrops};
-  if(bats.length && i*CELL>=T.batStart+T.batRamp*.35) {
+  if(bats.length && !outcrops.length && i*CELL>=T.batStart+T.batRamp*.35) {
     const stalks=data.mushroomStalks=stalkPatches(i,floor);
     const red=stalks.find(mushroom=>mushroom.color===redMushroom);
     if(red) {
@@ -268,6 +274,13 @@ function hookImpact(x,y,targetX,targetY) {
   }
   return null;
 }
+function detachShot(impact=null) {
+  const hook={...shot,angle:Math.atan2(shot.dy,shot.dx),fallenLine:null,vy:0,restTime:0};
+  if(impact) dropDetachedHook(hook,impact);
+  detachedHooks.push(hook);
+  shot=null;
+  setLineEvent('LINE EXHAUSTED');
+}
 function flyHook(dt) {
   if(!shot) return;
   const distance=Math.min(T.hookSpeed*dt,H-shot.distance);
@@ -275,6 +288,11 @@ function flyHook(dt) {
   const impact=hookImpact(shot.x,shot.y,targetX,targetY);
   if(impact) {
     const {x,y}=impact;
+    if(x<camera || x>=camera+W || y<0 || y>=H) {
+      shot.distance+=Math.hypot(impact.clearX-shot.x,impact.clearY-shot.y);
+      detachShot(impact);
+      return;
+    }
     const length = Math.hypot(x-player.x,y-player.y);
     caveAudio.play('latch',(x-player.x)/320);
     rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
@@ -292,11 +310,7 @@ function flyHook(dt) {
   shot.x=targetX;
   shot.y=targetY;
   shot.distance += distance;
-  if(shot.distance>=H) {
-    detachedHooks.push({...shot,angle:Math.atan2(shot.dy,shot.dx),fallenLine:null,vy:0,restTime:0});
-    shot=null;
-    setLineEvent('LINE EXHAUSTED');
-  }
+  if(shot.distance>=H) detachShot();
 }
 function rockFloorAt(x) {
   let floor=Infinity;
@@ -768,23 +782,29 @@ function detachedLineVisible(a,b=a) {
   return Math.max(a.x,b.x)>=camera-margin && Math.min(a.x,b.x)<=camera+W+margin &&
     Math.max(a.y,b.y)>=-margin && Math.min(a.y,b.y)<=H+margin;
 }
+function dropDetachedHook(hook,impact) {
+  hook.x=impact.clearX;
+  hook.y=impact.clearY;
+  const segments=Math.max(1,Math.ceil(hook.distance/16));
+  const start=Math.min(4,hook.distance);
+  // Leave the line along the shot's path and drop each point in place.
+  hook.fallenLine=Array.from({length:segments+1},(_,i)=>{
+    const length=mix(start,hook.distance,i/segments);
+    return {x:hook.x-hook.dx*length,y:hook.y-hook.dy*length,vy:0,resting:false};
+  });
+  hook.lineRestTime=0;
+}
 function advanceDetachedHook(hook,dt) {
   if(!hook.fallenLine) {
     const targetX=hook.x+hook.dx*T.hookSpeed*dt, targetY=hook.y+hook.dy*T.hookSpeed*dt;
     const impact=hookImpact(hook.x,hook.y,targetX,targetY);
-    hook.x=impact ? impact.clearX : targetX;
-    hook.y=impact ? impact.clearY : targetY;
-    if(!impact) {
-      return detachedLineVisible(hook,{x:hook.x-hook.dx*hook.distance,y:hook.y-hook.dy*hook.distance});
+    if(impact) {
+      dropDetachedHook(hook,impact);
+      return true;
     }
-    const segments=Math.ceil(hook.distance/16);
-    // Leave the line along the shot's path and drop each point in place.
-    hook.fallenLine=Array.from({length:segments+1},(_,i)=>{
-      const length=mix(4,hook.distance,i/segments);
-      return {x:hook.x-hook.dx*length,y:hook.y-hook.dy*length,vy:0,resting:false};
-    });
-    hook.lineRestTime=0;
-    return true;
+    hook.x=targetX;
+    hook.y=targetY;
+    return detachedLineVisible(hook,{x:hook.x-hook.dx*hook.distance,y:hook.y-hook.dy*hook.distance});
   }
 
   if(hook.restTime>0) {
