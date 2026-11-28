@@ -1015,3 +1015,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt c50f61bfa613272903241cbc81e73a057fa066c03cab8eff8ba853a2c2ead41b -->
 
 > having outcroppings above other terrain should be relatively uncommon, though not unheard of
+
+## Prompt 165
+
+<!-- codex-prompt 299dd4ddfa9b1a1a646d9f8a2f2afab3def07025846a7ee7ed15b0754c320a40 -->
+
+> the floating outcroppings still just look like weird diamonds. They should just look like normal terrain. Forget all the rules about transparency and fore and background. They should just all be assumed to project out of the background, similar to roof segments, just with the ability to walk on top of them, with mushrooms
