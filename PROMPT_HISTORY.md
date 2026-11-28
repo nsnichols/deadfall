@@ -949,3 +949,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 0fe04f8d59d353a1a6e924467ac93e4642efd5a1b0e4b995a0c91e7d818fd48e -->
 
 > ok, commit and push
+
+## Prompt 154
+
+<!-- codex-prompt 3e08197133bff69b4e10d6fe15d37d4ba44379a7970b0c236a0499a03b81a314 -->
+
+> ok, you messed up the reticle. it looked better before. change it back but make sure it shows when the character is swinging or in the air still
