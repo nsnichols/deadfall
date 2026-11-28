@@ -13,6 +13,7 @@ const W = canvas.width, H = canvas.height, CELL = 256;
 const LAST_SOLID_LEDGE = 389;
 const OPENING_INTERVAL = 7;
 const RETICLE_DISTANCE = 37, RETICLE_RADIUS = 3;
+const RETICLE_HOLD = .5, RETICLE_FADE = .2;
 const FALL_LIMIT = H + RETICLE_DISTANCE + RETICLE_RADIUS + 1;
 const BAT_SWAY = 76, BAT_BOB = 34;
 const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
@@ -20,6 +21,7 @@ const MAX_WALK_GRADE = Math.tan(T.maxWalkSlopeDegrees*Math.PI/180);
 const keys = new Set();
 const touchKeys = new Set();
 let touchAiming=false, mobilePortrait=false, mobileDisplay=false;
+let reticleFadeAt=-Infinity;
 const pressed=(key)=>keys.has(key) || touchKeys.has(key);
 let spacePress = null;
 let hookHeat=0, hookJammed=false, hookShots=0, nextHeatWarning=0;
@@ -198,6 +200,7 @@ function hookSolid(x,y) {
 }
 function reset(value) {
   hookHeat=0; hookJammed=false; hookShots=0; nextHeatWarning=0;
+  reticleFadeAt=-Infinity;
   seed = value;
   hash = hashSeed(seed);
   chunks = new Map();
@@ -2088,12 +2091,17 @@ function render(t,sceneryTime=t) {
   hero(t,lamp);
   if(!prone) drawLauncher(mountX,mountY,angle);
   paintForegroundWaterfalls(sceneryTime);
-  if(!rope || touchAiming || pressed('w') || pressed('s')) {
+  const reticleOpacity=!rope || touchAiming || pressed('w') || pressed('s')
+    ? 1 : clamp(1-(time-reticleFadeAt)/RETICLE_FADE,0,1);
+  if(reticleOpacity>0) {
+    ctx.save();
+    ctx.globalAlpha*=reticleOpacity;
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
     fill('#c6fff0',tx-RETICLE_RADIUS,ty,RETICLE_RADIUS*2+1,1);
     fill('#c6fff0',tx,ty-RETICLE_RADIUS,1,RETICLE_RADIUS*2+1);
+    ctx.restore();
   }
   if(shaking) ctx.restore();
   drawHookThermometer();
@@ -2262,7 +2270,11 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{
   if(e.key!==' ') {
-    keys.delete(e.key.toLowerCase()==='w' || e.key.toLowerCase()==='s' ? e.key.toLowerCase() : e.key);
+    const key=e.key.toLowerCase();
+    const aiming=key==='w' || key==='s';
+    if(keys.delete(aiming ? key : e.key) && aiming && rope && !pressed('w') && !pressed('s')) {
+      reticleFadeAt=time+RETICLE_HOLD;
+    }
     spacePress?.preHeldArrows.delete(e.key);
     return;
   }
