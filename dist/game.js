@@ -19,7 +19,7 @@ const START_X = 90, FEET_OFFSET = 15, BODY_RADIUS = 4;
 const MAX_WALK_GRADE = Math.tan(T.maxWalkSlopeDegrees*Math.PI/180);
 const keys = new Set();
 const touchKeys = new Set();
-let touchAiming=false, mobilePortrait=false, mobileDisplay=false, aimVisibleUntil=0;
+let touchAiming=false, mobilePortrait=false, mobileDisplay=false;
 const pressed=(key)=>keys.has(key) || touchKeys.has(key);
 let spacePress = null;
 let hookHeat=0, hookJammed=false, hookShots=0, nextHeatWarning=0;
@@ -145,7 +145,6 @@ function solid(x,y) {
 }
 function reset(value) {
   hookHeat=0; hookJammed=false; hookShots=0; nextHeatWarning=0;
-  aimVisibleUntil=0;
   seed = value;
   hash = hashSeed(seed);
   chunks = new Map();
@@ -624,7 +623,6 @@ function step(dt) {
     nextHeatWarning=time+.8;
   }
   const tilt=Number(pressed('s'))-Number(pressed('w'));
-  if(tilt) aimVisibleUntil=time+1.5;
   aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
   const hook=rope||shot;
   const falls=foregroundWaterfalls(Math.min(player.x,hook?.x??player.x)-T.hookSpeed*dt,
@@ -1761,7 +1759,7 @@ function render(t,sceneryTime=t) {
   hero(t,lamp);
   if(!prone) drawLauncher(mountX,mountY,angle);
   paintForegroundWaterfalls(sceneryTime);
-  if(!onGround() || !rope || holdingAim() || touchAiming || time<aimVisibleUntil) {
+  if(!rope || touchAiming || pressed('w') || pressed('s')) {
     const heading=aimHeading();
     const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
     for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
