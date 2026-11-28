@@ -22,7 +22,7 @@ const touchKeys = new Set();
 let touchAiming=false, mobilePortrait=false, mobileDisplay=false;
 const pressed=(key)=>keys.has(key) || touchKeys.has(key);
 let spacePress = null;
-let hookHeat=0, hookJammed=false, hookShots=0, nextHeatWarning=0, lastHookShot=0;
+let hookHeat=0, hookJammed=false, hookShots=0, nextHeatWarning=0;
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const mix = (a, b, t) => a + (b - a) * t;
 let seed, hash, chunks, player, rope, shot, camera, peak, aimPitch, facing, pumps, time;
@@ -144,7 +144,7 @@ function solid(x,y) {
   return y <= rock(x) || (floor < LAST_SOLID_LEDGE && y >= floor);
 }
 function reset(value) {
-  hookHeat=0; hookJammed=false; hookShots=0; nextHeatWarning=0; lastHookShot=0;
+  hookHeat=0; hookJammed=false; hookShots=0; nextHeatWarning=0;
   seed = value;
   hash = hashSeed(seed);
   chunks = new Map();
@@ -187,7 +187,6 @@ function fire() {
     return;
   }
   hookShots++;
-  lastHookShot=time;
   hookHeat=Math.min(1,hookHeat+T.hookHeatPerShot);
   if(hookHeat>=.999) hookJammed=true;
   setLineEvent('');
@@ -590,7 +589,7 @@ function inWaterfall(x,y,fall) {
   return x>=fall.x && x<=fall.x+fall.width && y>=fall.top && y<fall.bottom;
 }
 function heatColor(color) {
-  const amount=clamp(hookHeat,0,1)*.85;
+  const amount=Math.sqrt(clamp(hookHeat,0,1));
   const value=parseInt(color.slice(1),16);
   const r=Math.round(mix(value>>16,255,amount));
   const g=Math.round(mix(value>>8&255,45,amount));
@@ -612,7 +611,7 @@ function paintForegroundWaterfalls(t) {
   }
 }
 function step(dt) {
-  hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
+  if(!shot) hookHeat=Math.max(0,hookHeat-T.hookCoolingRate*dt);
   if(hookJammed && hookHeat<=T.hookRecoveryHeat) hookJammed=false;
   if(hookHeat>=.6 && time>=nextHeatWarning) {
     caveAudio.play('heat',0,(hookHeat-.5)*2);
@@ -1317,7 +1316,7 @@ function drawLauncher(x,y,angle) {
   fill('#332a38',gripX-2-dy*2,gripY-2+dx*2,5,5);
   fill('#bd8653',gripX-1-dy*2,gripY-1+dx*2,3,3);
   fill('#f4c686',gripX-dy*2,gripY+dx*2,1,1);
-  line('#d2925b',muzzleX+dy*2,muzzleY-dx*2,muzzleX-dy*2,muzzleY+dx*2);
+  line(heatColor('#d2925b'),muzzleX+dy*2,muzzleY-dx*2,muzzleX-dy*2,muzzleY+dx*2);
 }
 function drawClaw(x,y,angle,spread) {
   const dx=Math.cos(angle), dy=Math.sin(angle);
