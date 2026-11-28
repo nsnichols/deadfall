@@ -1129,3 +1129,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt cb3e58ec590d06e9543acf172b751d3b90050bc7907c250bd9edfb4d6296a8d5 -->
 
 > the animation for the hooks that fail to connect is just weird. the hook can fall if it hits something, but the rope should just collapse down, in the same position it's already in, not reorient and follow it straight down behind the hook vertically
+
+## Prompt 184
+
+<!-- codex-prompt 9daeed7f80fdfcc7fbff97b28fa7ff72b1b6b27743baa101a44eec6eb8c034c7 -->
+
+> The hook shouldn't attach to any wall out of the viewable area. Instead it should just fall as if it ran out of distance
