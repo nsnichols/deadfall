@@ -1153,3 +1153,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt f104a9415539f333256369fb6c2b9db6987fcd14f7a7ac3aa2c497d6ee3ebaa8 -->
 
 > left and right pumping should also be more powerful up to 2 meters from the anchor and then fall off to normal from 2 to 4 meters, existing behavior after 4 meters
+
+## Prompt 188
+
+<!-- codex-prompt b56190fecd6efb7dac85858082f533f82def2954b9263da5b57636b1a8035189 -->
+
+> ok, change the stiff rope behavior to be fully powered until 3m and fall off until 6m instead of 2m to 4m
