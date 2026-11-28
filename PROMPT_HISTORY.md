@@ -834,3 +834,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 6d50f794d1a343f1af04bd6485996510cc1bf6ec428f636642f81fd0c16b35cf -->
 
 > does the hint still say hold space + arrows to aim? if it does update it to the new controls
+
+## Prompt 135
+
+<!-- codex-prompt 665e5960ebcb3cc9a234ce523e73179f66d64bd93e11f07c851309d6700b6424 -->
+
+> ok, push
