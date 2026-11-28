@@ -1653,14 +1653,22 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0,otherLights
       fill(halo,x-38,y-38,76,76);
       for(let strand=-2;strand<=2;strand++) {
         const strandLength=Math.max(4,length*(.55+.45*(.5+.5*Math.sin(phase+strand*2.1))));
-        const sway=Math.round(Math.sin(t*1.3+phase+strand)*2);
+        const breeze=Math.sin(t*.8+phase)+.35*Math.sin(t*1.6+phase+strand*.5);
+        const sway=breeze*Math.min(8,2+strandLength*.09);
         const startX=x+strand*3;
         const startY=attachment[strand+2];
         if(!Number.isFinite(startY)) continue;
         fill('#a9dfc0',startX-1,startY-1,3,2);
-        line('#b8ffd2',startX,startY,startX+sway,startY+strandLength);
-        fill('#d9ffe1',startX+sway-1,startY+strandLength-1,3,3);
-        if(strand%2===0) fill('#82dfbe',startX+sway-1,startY+strandLength*.55,2,2);
+        let previousX=startX,previousY=startY;
+        for(let segment=1;segment<=4;segment++) {
+          const fraction=segment/4;
+          const strandX=startX+sway*fraction*fraction;
+          const strandY=startY+strandLength*fraction;
+          line('#b8ffd2',previousX,previousY,strandX,strandY);
+          previousX=strandX;previousY=strandY;
+        }
+        fill('#d9ffe1',previousX-1,previousY-1,3,3);
+        if(strand%2===0) fill('#82dfbe',startX+sway*.3-1,startY+strandLength*.55,2,2);
       }
       continue;
     }
