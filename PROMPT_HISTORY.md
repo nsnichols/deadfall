@@ -1135,3 +1135,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 9daeed7f80fdfcc7fbff97b28fa7ff72b1b6b27743baa101a44eec6eb8c034c7 -->
 
 > The hook shouldn't attach to any wall out of the viewable area. Instead it should just fall as if it ran out of distance
+
+## Prompt 185
+
+<!-- codex-prompt 45f0810015718a3598ee7e0b8cc2b7615127c1612f9d7e5fbf2b3c5bfe6b5a8e -->
+
+> minimize the number of bats around the floating overhangs, to make it easier to navigate around them
