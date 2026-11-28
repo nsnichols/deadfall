@@ -759,7 +759,7 @@ function step(dt) {
     nextHeatWarning=time+.8;
   }
   const tilt=Number(pressed('s'))-Number(pressed('w'));
-  aimPitch=clamp(aimPitch+T.aimSpeed*dt*tilt,-Math.PI/2,Math.PI/2);
+  aimPitch=(aimPitch+T.aimSpeed*dt*tilt)%(2*Math.PI);
   const hook=rope||shot;
   const falls=foregroundWaterfalls(Math.min(player.x,hook?.x??player.x)-T.hookSpeed*dt,
     Math.max(player.x,hook?.x??player.x)+T.hookSpeed*dt);
