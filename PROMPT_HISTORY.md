@@ -1105,3 +1105,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 2146ba69fcb068a85c3fc1f14a1f3b042e28f630226277e0d5ea45396068852b -->
 
 > the outcroppings aren't holding the character up, they need to behave like terrain
+
+## Prompt 180
+
+<!-- codex-prompt e0d5b2ac1893bef5e9e681f1fc12b4e89745b3f6c5f5e7e8817fc8a19d8c1c2e -->
+
+> when the rope hits the limit, the clamp should hit the first thing and then fall rather than shooting across the screen. if it never hits anything it can be removed once no part of the rope is visible to the user anymore
