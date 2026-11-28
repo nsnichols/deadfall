@@ -59,6 +59,9 @@ function random(i) {
 function difficulty(distance) {
   return distance<1000 ? 1 : 1.25+.75*clamp((distance-1000)/1000,0,1);
 }
+function hasDeepCavern(i) {
+  return i*CELL>=START_X+5000 && random(i+0x6a431)()<.36;
+}
 function chunk(i) {
   if (chunks.has(i)) return chunks.get(i);
   const r = random(i);
@@ -98,7 +101,8 @@ function chunk(i) {
     depth:255+openingRandom()*102
   } : null;
   const cavernRandom=random(i+0x6a431);
-  const deepCavern=i*CELL>=START_X+5000 && cavernRandom()<.36;
+  const deepCavern=hasDeepCavern(i);
+  cavernRandom();
   const candidates=deepCavern ? Array.from({length:2},(_,n)=>{
     const offset=48+n*105+cavernRandom()*32;
     const segment=Math.floor(offset/32);
@@ -153,7 +157,16 @@ function rock(x, floor = false) {
   const p=offset/32, j=Math.floor(p);
   const {roof,opening,looseFloor,deepCavern}=chunk(i);
   if(floor) return looseFloor?.collapsed && insideFloorSection(looseFloor,x) ? Infinity : rawFloor(x);
-  if(deepCavern || (opening && Math.abs(offset-opening.center)<opening.halfWidth)) return -Infinity;
+  if(deepCavern) {
+    const transition=72;
+    if(offset<transition && !hasDeepCavern(i-1)) return mix(roof[0],-110,offset/transition);
+    if(offset>CELL-transition && !hasDeepCavern(i+1)) return mix(-110,roof[8],(offset-(CELL-transition))/transition);
+    return -Infinity;
+  }
+  if(opening && Math.abs(offset-opening.center)<opening.halfWidth) {
+    const depth=opening.halfWidth-Math.abs(offset-opening.center);
+    return mix(mix(roof[j],roof[j+1],p-j),-110,Math.min(1,depth/18));
+  }
   return mix(roof[j],roof[j+1],p-j);
 }
 function solid(x,y) {
@@ -1191,11 +1204,28 @@ function stalkMushrooms(index) {
   const geology=chunk(index);
   return geology.mushroomStalks ??= stalkPatches(index,geology.floor);
 }
+function outcropMushrooms(index) {
+  const mushrooms=[];
+  for(const outcrop of chunk(index).outcrops) {
+    const r=random(Math.floor(outcrop.x)+0x89b2);
+    const count=2+Math.floor(r()*3);
+    const color=mushroomColors[Math.floor(r()*mushroomColors.length)];
+    const red=r()<T.redMushroomChance*.35 ? Math.floor(r()*count) : -1;
+    for(let n=0;n<count;n++) {
+      const x=outcrop.x+(n-(count-1)/2)*7+(r()-.5)*3;
+      const surface=outcropBounds(outcrop,x);
+      if(!surface) continue;
+      mushrooms.push(growStalkMushroom(x,surface.top,r,n===red?redMushroom:color,
+        `outcrop:${index}:${Math.floor(outcrop.x)}:${n}`));
+    }
+  }
+  return mushrooms;
+}
 function touchRedMushroom(oldX,oldY) {
   const first=Math.floor((Math.min(oldX,player.x)-18)/CELL);
   const last=Math.floor((Math.max(oldX,player.x)+18)/CELL);
   for(let i=first;i<=last;i++) {
-    for(const m of stalkMushrooms(i)) {
+    for(const m of [...stalkMushrooms(i),...outcropMushrooms(i)]) {
       if(m.color!==redMushroom || pickedMushrooms.has(m.id)) continue;
       const radius=m.width/2+BODY_RADIUS+2;
       if(Math.max(oldX,player.x)<m.world-radius || Math.min(oldX,player.x)>m.world+radius) continue;
@@ -1294,13 +1324,10 @@ function terrain(t,strength=0) {
     if(unstable) {
       floor+=Math.round(2*Math.sin(t*47+Math.floor(world/8)));
     }
-    if(Number.isFinite(ceiling)) {
+    if(Number.isFinite(ceiling) && ceiling>0) {
       fill(ceilingColor,x,0,2,ceiling);
       fill(upperRim,x,ceiling-4,2,4);
       fill(upperBand,x,ceiling-10,2,6);
-      if(!Number.isFinite(rock(world-2)) || !Number.isFinite(rock(world+2))) {
-        fill('#65535a',x,0,2,ceiling);
-      }
     }
     if(floor<LAST_SOLID_LEDGE) {
       fill(floorColor,x,floor,2,H-floor);
@@ -1324,7 +1351,7 @@ function terrain(t,strength=0) {
         })
       });
     }
-    for(const m of stalkMushrooms(i)) {
+    for(const m of [...stalkMushrooms(i),...outcropMushrooms(i)]) {
       if(!pickedMushrooms.has(m.id)) mushrooms.push(visibleStalk(m,t,strength));
     }
     for(const {start,end} of slicks) paintGuano(start,end,t);
@@ -1874,18 +1901,6 @@ function paintOutcrops(foreground) {
         glowPoints.push({x:x+dx,y,glow:.85,radius:56,filaments:true,attachment,
           length:12+Math.floor(fibers()**2*65),phase:fibers()*Math.PI*2});
       }
-      const mushrooms=2+Math.floor(r()*3);
-      for(let n=0;n<mushrooms;n++) {
-        const dx=(r()-.5)*rock.rx*1.35;
-        const y=outcropBounds(rock,rock.x+dx).top+2;
-        const width=4+Math.floor(r()*5),height=4+Math.floor(r()*6);
-        const colors=[['#9aca71','#507b43','rgba(142,255,105,.35)'],['#ed9b50','#a55638','rgba(255,151,62,.35)'],['#83cbd8','#4d839c','rgba(102,227,255,.35)']];
-        const [cap,stem,halo]=colors[Math.floor(r()*colors.length)];
-        fill(stem,x+dx-1,y-height,2,height);
-        fill(cap,x+dx-width/2,y-height-2,width,3);
-        fill('#d6e6b6',x+dx-width/2+1,y-height-2,Math.max(1,width-2),1);
-        glowPoints.push({x:x+dx,y:y-height-2,glow:.9,radius:42,cap,stem,halo,width,height});
-      }
       ctx.restore();
     }
   }
@@ -1949,10 +1964,6 @@ function render(t,sceneryTime=t) {
   const lamp=helmetLamp(t);
   foreground(sceneryTime,strength);
   drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength,[...outcropGlow,...roofLights]);
-  for(let x=0;x<W;x+=2) {
-    const edge=rock(camera+x);
-    if(Number.isFinite(edge) && edge>=0 && edge<H) fill('#6a666f',x,edge-1,2,2);
-  }
   paintHallucination(sceneryTime,strength);
   paintBats(sceneryTime,strength,lamp);
   paintDebris();
