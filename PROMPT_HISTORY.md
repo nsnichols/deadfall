@@ -1081,3 +1081,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 4c9347f9c5b40455820e840555c0f57c4418210d93bf313130aa55c01ccb479e -->
 
 > ok, the roof is now too visible in areas that don't have the micelium, but it's getting better. The mushrooms on the outcroppings need to be exactly the same kind of mushroons as are on the normal floor terrain, except for micelium hanging under the outcroppings. Make sure that the roofs don't just disappear with straight vertical lines. that's weird looking
+
+## Prompt 176
+
+<!-- codex-prompt 418dfc207a515c9ae6073a3de347bcfc12dad5481afedafe43fbd91c7f3c364f -->
+
+> ok, the w/s to aim needs to be able to go in a full 360 degree circle right now there's no way to change the direction and fire the opposite direction the user is facing
