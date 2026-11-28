@@ -1758,16 +1758,22 @@ function render(t,sceneryTime=t) {
       drawClaw(clawX,clawY,flightAngle,3+Math.min(1,shot.distance/44)*5);
     }
   }
-  if(!rope || holdingAim() || touchAiming || time<aimVisibleUntil) {
-    const heading=aimHeading();
-    const dx=Math.cos(heading),dy=Math.sin(heading), tx=x+dx*RETICLE_DISTANCE,ty=y+dy*RETICLE_DISTANCE;
-    for(let j=13;j<32;j+=6) fill('#82c9ba',x+dx*j,y+dy*j,2,2);
-    fill('#c6fff0',tx-RETICLE_RADIUS,ty,RETICLE_RADIUS*2+1,1);
-    fill('#c6fff0',tx,ty-RETICLE_RADIUS,1,RETICLE_RADIUS*2+1);
-  }
   hero(t,lamp);
   if(!prone) drawLauncher(mountX,mountY,angle);
   paintForegroundWaterfalls(sceneryTime);
+  if(!rope || holdingAim() || touchAiming || time<aimVisibleUntil) {
+    const heading=aimHeading();
+    const dx=Math.cos(heading),dy=Math.sin(heading);
+    const tx=Math.round(x+dx*RETICLE_DISTANCE),ty=Math.round(y+dy*RETICLE_DISTANCE);
+    for(let j=19;j<32;j+=6) {
+      fill('#101720',x+dx*j-1,y+dy*j-1,4,4);
+      fill('#d7fff0',x+dx*j,y+dy*j,2,2);
+    }
+    fill('#101720',tx-6,ty-2,13,5);
+    fill('#101720',tx-2,ty-6,5,13);
+    fill('#baffdf',tx-5,ty-1,11,3);
+    fill('#baffdf',tx-1,ty-5,3,11);
+  }
   if(shaking) ctx.restore();
   drawHookThermometer();
   return waterfalls;
