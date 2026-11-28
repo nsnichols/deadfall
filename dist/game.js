@@ -1339,7 +1339,9 @@ function terrain(t,strength=0) {
     }
   }
   for(let i=start;i<=end;i++) {
-    const {decor,slicks}=chunk(i);
+    const {decor,slicks,roof,loose}=chunk(i);
+    if(loose && !loose.fallen) paintLooseSpike(loose);
+    paintRoofDrips(i,roof,loose,t);
     for(const mushroom of shelfMushrooms(i)) {
       const scale=mushroomScale(t,mushroom.phase,strength);
       mushrooms.push({
@@ -1800,22 +1802,48 @@ function paintHallucination(t,strength) {
   }
   ctx.restore();
 }
-function paintLooseSpike(piece,falling=false) {
-  const x=piece.x-camera;
-  const y=piece.y;
-  const wobble=falling ? 0 : tremor ?
-    Math.round(Math.sin(worldTime*34)*2) :
-    Math.sin(worldTime*2+piece.x)>.93 ? Math.round(Math.sin(worldTime*25)) : 0;
-  for(let row=0;row<piece.height;row+=2) {
-    const width=Math.max(1,Math.ceil(piece.radius*(1-row/piece.height)));
-    const tip=x+Math.round(wobble*row/piece.height);
-    fill(falling?'#424050':'#292736',tip-width,y+row,width*2,2);
-    if(row%4===0) fill(falling?'#ad8a72':'#544555',tip-width,y+row,Math.max(1,width-1),1);
+function paintRoofDrips(index,roof,loose,t) {
+  const rng=random(index+0x14d72);
+  for(let segment=1;segment<roof.length-1;segment++) {
+    if(roof[segment]<Math.max(roof[segment-1],roof[segment+1]) || rng()>.48) continue;
+    const x=index*CELL+segment*32, tip=rock(x);
+    if(!Number.isFinite(tip) || Math.abs(tip-roof[segment])>1) continue;
+    if(loose && !loose.fallen && Math.abs(x-loose.x)<=loose.radius) continue;
+    paintRoofDrop(x,tip,t,index+segment);
   }
-  if(!falling) {
-    fill('#171824',x-piece.radius+1,y+3,piece.radius,1);
-    fill('#171824',x,y+4,1,2);
-    fill('#171824',x+1,y+6,Math.max(1,piece.radius-3),1);
+  if(loose && !loose.fallen && rng()<.6) {
+    paintRoofDrop(loose.x,loose.y+loose.height,t,index+.5);
+  }
+}
+function paintRoofDrop(x,tip,t,phase) {
+  const age=(t+Math.abs(phase)*.37)%1.65;
+  if(age>.88) return;
+  const y=tip+2+165*age*age;
+  if(hookSolid(x,y)) return;
+  fill('#71b4ba',x-camera,y,1,Math.min(5,2+Math.floor(age*5)));
+  fill('#b4d9d7',x-camera,y,1,1);
+}
+function paintLooseSpike(piece,falling=false) {
+  const {x,y,radius,height}=piece;
+  const body=falling?'#424050':'#292736';
+  const vein=falling?'#ad8a72':'#544555';
+  const wobble=!falling && tremor ? Math.sin(worldTime*34)*1.3 : 0;
+  const lean=wobble+Math.sin(x*.17)*1.6;
+  for(let column=-radius;column<=radius;column++) {
+    const fraction=Math.abs(column-lean)/radius;
+    const profile=Math.max(0,1-fraction**.75);
+    const root=falling ? y+Math.round(2*Math.sin(column*.6+x)) : rock(x+column)-2;
+    const tip=y+height*profile;
+    if(!Number.isFinite(root) || (!falling && root<y-radius*2) || tip<=root) continue;
+    const screenX=x+column-camera;
+    fill(body,screenX,root,1,Math.ceil(tip-root));
+    if(column<0 && profile>.25) {
+      const highlight=root+(tip-root)*.2;
+      fill(vein,screenX,highlight,1,Math.max(1,Math.floor((tip-highlight)*.6)));
+    }
+    if(!falling && column%3!==0 && column>=-radius+2 && column<=radius-2) {
+      fill('#171824',screenX,root+2+Math.sin(column*.7)*1.5,1,1);
+    }
   }
 }
 function paintDebris() {
@@ -1832,11 +1860,6 @@ function paintDebris() {
         fill('#6c5b57',drawX-3,y-4-variation%5,2,2);
       }
     }
-  }
-  const first=Math.floor(camera/CELL),last=Math.floor((camera+W)/CELL);
-  for(let i=first;i<=last;i++) {
-    const {loose}=chunk(i);
-    if(loose && !loose.fallen) paintLooseSpike(loose);
   }
   for(const piece of fallingRocks) paintLooseSpike(piece,true);
   for(const impact of shatteredRocks) {
@@ -1893,7 +1916,7 @@ function paintOutcrops(foreground) {
         }
       }
       const fibers=random(Math.floor(rock.x)+0x2a495);
-      if(fibers()<.55) {
+      if(fibers()<.42) {
         const dx=(fibers()-.5)*rock.rx*.8;
         const y=outcropBounds(rock,rock.x+dx).bottom;
         const attachment=Array.from({length:5},(_,n)=>
@@ -1913,7 +1936,7 @@ function roofGlow(t) {
     const r=random(i+0x4983);
     for(let j=0;j<3;j++) {
       const x=i*CELL+25+j*75+r()*25;
-      if(r()>.55) continue;
+      if(r()>.43) continue;
       const y=rock(x);
       if(!Number.isFinite(y)) continue;
       const attachment=Array.from({length:5},(_,n)=>rock(x+(n-2)*3));
