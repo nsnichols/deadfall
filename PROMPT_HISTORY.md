@@ -846,3 +846,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 77e5ee0d1d1d9f0eea274cd0511f020fbe1a9eba41899a11a85ed73ff92540b5 -->
 
 > ok, the grappler overheating needs to be tuned better. It heats up too fast, and doesn't cool down fast enough. The grappler and the rope and hook get progressively redder when it's overheating, and get less red as it cools down. I'd like to see some forground waterfalls that cool the grappler down when the hook goes through them, and pushes the character down harder if the grappler is not attached
+
+## Prompt 137
+
+<!-- codex-prompt deb897870239a5eb6fa7355dede154f9d62941d5f2f0f639c23aa549dcdcb27b -->
+
+> the gun and the line don't change noticeably as the grappler is overheating. It's still overheating too fast, and doesn't cool off fast enough when it's not in use. It should cool off any time it's not actively shooting, connected doesn't count
