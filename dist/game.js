@@ -213,6 +213,10 @@ function flyHook(dt) {
       const length = Math.hypot(x-player.x,y-player.y);
       caveAudio.play('latch',(x-player.x)/320);
       rope = {x,y,length:Math.max(T.minimumLine,length),taut:false,clawAngle:Math.atan2(shot.dy,shot.dx),attachedAt:time};
+      prone=false;
+      standAt=0;
+      slideDirection=0;
+      slickContact=null;
       pumps.clear();
       bufferedPump = null;
       resetPumpTiming();
