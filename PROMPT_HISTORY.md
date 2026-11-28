@@ -894,3 +894,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 3c11fc013f30fd31c808843832e1414ec9963212ba609b373587fec766a5b2c4 -->
 
 > the character should fall back if they are traveling down the slope and fall forward if they are travelling up it (when slipping on guano in both situations) They should slide completely out of the guano before standing up. Make sure that a character that is prone and then has the hook connect and is swinging, is not blocked from using the grappling hook. Only when they are prone and not connected should they be blocked from using it.
+
+## Prompt 145
+
+<!-- codex-prompt 48f83fa5b866381998255ceff616be8dbaca3522f71dd1eaafd688a1319462d5 -->
+
+> the thermometer looks weird. change it to a small thermometer stead
