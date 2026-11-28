@@ -475,6 +475,10 @@ function ropeFixedLength(points) {
   }
   return length;
 }
+function payoutStiffness(distance) {
+  const blend=clamp((distance-T.stiffReelDistance)/(T.flexibleReelDistance-T.stiffReelDistance),0,1);
+  return 1-blend*blend*(3-2*blend);
+}
 function constrainRope(dt, aiming) {
   if (!rope) return;
   const points=ropePath();
@@ -484,28 +488,30 @@ function constrainRope(dt, aiming) {
   const dx=player.x-x, dy=player.y-y, distance=Math.hypot(dx,dy);
   if (distance < .001) return;
   const nx=dx/distance, ny=dy/distance;
-  const radial=player.vx*nx+player.vy*ny;
+  let radial=player.vx*nx+player.vy*ny;
   const reelIn=!aiming && pressed('ArrowUp'), reelOut=!aiming && pressed('ArrowDown');
   const rate=reelIn===reelOut ? 0 : reelIn ? -T.reelIn : T.reelOut;
   rope.length=Math.max(T.minimumLine,fixed+.01,rope.length+rate*dt);
   const activeLength=rope.length-fixed;
   const payingUnderLoad = rate>0 && rope.taut && distance>=length && radial>0;
   const pullingUnderLoad = rate<0 && distance>activeLength;
-  if (payingUnderLoad || pullingUnderLoad) {
-    const radius = payingUnderLoad ? activeLength : Math.min(distance,length);
-    const targetRadius = payingUnderLoad ? radius : activeLength;
-    const scale = payingUnderLoad ? length/radius : radius/targetRadius;
+  const stiffShare=rate>0 && activeLength>distance ? payoutStiffness(fixed+distance) : 0;
+  const payingRadius=payingUnderLoad ? activeLength : mix(distance,activeLength,stiffShare);
+  if (payingUnderLoad || pullingUnderLoad || stiffShare>0) {
+    const oldRadius=payingUnderLoad ? length : Math.min(distance,length);
+    const targetRadius=pullingUnderLoad ? activeLength : payingRadius;
     // Apply the reel boost over time so it stays consistent across physics step sizes.
     const boost = activeLength===length ? 1 : T.reelMomentumPerSecond**dt;
-    const tangent = (-player.vx*ny+player.vy*nx)*scale*boost;
+    const tangent=(-player.vx*ny+player.vy*nx)*oldRadius/targetRadius*boost;
+    if(stiffShare>0 && radial<0) radial*=1-stiffShare;
     player.vx=-ny*tangent+nx*radial;
     player.vy=nx*tangent+ny*radial;
-    if (payingUnderLoad) {
-      player.x=x+nx*activeLength;
-      player.y=y+ny*activeLength;
-    }
   }
-  rope.taut = distance>=activeLength || payingUnderLoad;
+  if(payingUnderLoad || stiffShare>0) {
+    player.x=x+nx*payingRadius;
+    player.y=y+ny*payingRadius;
+  }
+  rope.taut=distance>=activeLength || payingUnderLoad || stiffShare===1;
   if (!rope.taut) return;
   player.x=x+nx*activeLength; player.y=y+ny*activeLength;
   if (radial>0) {
