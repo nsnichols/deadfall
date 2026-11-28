@@ -912,3 +912,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt d86663604a60ee45876d0b87805a00c8341528b9284cf142215483164425cc6e -->
 
 > when sliding on guano the slide should extend a bit beyond the slippery part.
+
+## Prompt 148
+
+<!-- codex-prompt 00c1b7110295322ddfad7021e356ad0ddcf3c0a4ee599a434231e0d7bb9daf36 -->
+
+> the increase the amount the grappler increases in heat per shot by 25%
