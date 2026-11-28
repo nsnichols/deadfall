@@ -858,3 +858,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt b9c750c7fcd71ca5db2fdcb167c933fe69129a8a548b5329531a1422400f2a05 -->
 
 > don't show the temp in the top bar, just show a grappling hook shaped thermometer in the upper left overlaying the main playable area
+
+## Prompt 139
+
+<!-- codex-prompt fe6de632d32b4c9380793d2d6b4c98bd6eca467e064f0088503bb5f00402a123 -->
+
+> the guano can cause the character to look like they are bouncing off angled surfaces. Intead of doing that, the character should slip and fall and slide in the direction of the slope and then take a beat to stand up again. If the character is prone, it can't shoot the grappler.
