@@ -698,7 +698,7 @@ function step(dt) {
   let nextX=oldX+player.vx*dt;
   let reachedSlickEnd=false;
   if(slideDirection) {
-    const edge=slideDirection>0 ? slickContact.end+BODY_RADIUS : slickContact.start-BODY_RADIUS-.001;
+    const edge=slideDirection>0 ? slickContact.end+BODY_RADIUS+T.slideBeyondGuano : slickContact.start-BODY_RADIUS-T.slideBeyondGuano-.001;
     reachedSlickEnd=(nextX-edge)*slideDirection>=0;
     if(reachedSlickEnd) nextX=edge;
   }
