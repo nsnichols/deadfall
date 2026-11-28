@@ -918,3 +918,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 00c1b7110295322ddfad7021e356ad0ddcf3c0a4ee599a434231e0d7bb9daf36 -->
 
 > the increase the amount the grappler increases in heat per shot by 25%
+
+## Prompt 149
+
+<!-- codex-prompt f27fceaa0973ed1d00e1db84c95ceb4ce720281899845c67ff05247122f37a18 -->
+
+> w and s dont' work to allow aiming while connected. that's not right. increase the heat per shot by another 25%
