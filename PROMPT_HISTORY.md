@@ -1057,3 +1057,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 3bd4ae81c98dd86ef7c09074a8cb31448ede1bb213d7a5c13ac1e05e08198d57 -->
 
 > also, update the github action that deploys to use node 24
+
+## Prompt 172
+
+<!-- codex-prompt 9ab11ca64eafc8835ecca85c8fce0068bba4e1014fc11e512a0b6682c69ee2d0 -->
+
+> don't ask for approval to commit
