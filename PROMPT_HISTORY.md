@@ -943,3 +943,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 
 > <script data-goatcounter="https://wantok.goatcounter.com/count"
 >         async src="//gc.zgo.at/count.js"></script>
+
+## Prompt 153
+
+<!-- codex-prompt 0fe04f8d59d353a1a6e924467ac93e4642efd5a1b0e4b995a0c91e7d818fd48e -->
+
+> ok, commit and push
