@@ -1123,3 +1123,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt bc524ee401844ce3fee641b6ee5805a10be5b58994058596ad48affdcaf70c13 -->
 
 > the w/s aiming while connected to the rope should leave the reticle visible for another half second before letting it fade
+
+## Prompt 183
+
+<!-- codex-prompt cb3e58ec590d06e9543acf172b751d3b90050bc7907c250bd9edfb4d6296a8d5 -->
+
+> the animation for the hooks that fail to connect is just weird. the hook can fall if it hits something, but the rope should just collapse down, in the same position it's already in, not reorient and follow it straight down behind the hook vertically
