@@ -1588,7 +1588,7 @@ function updateWaterfallAudio(waterfalls) {
   }
   caveAudio.setWaterfall(proximity*proximity,pan,selected.kind);
 }
-function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
+function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0,otherLights=[]) {
   lightCtx.globalCompositeOperation='source-over';
   lightCtx.clearRect(0,0,W,H);
   const darkness=mobileDisplay ? .64-strength*.25 : .87-strength*.32;
@@ -1614,7 +1614,8 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
     const cap=caps[0];
     lightFade(cap.x,cap.y,13+cap.width*.85,glow);
   }
-  for(const {x,y,glow,radius=33} of patches) lightFade(x,y,radius,glow);
+  for(const {x,y,glow} of patches) lightFade(x,y,33,glow);
+  for(const {x,y,glow,radius} of otherLights) lightFade(x,y,radius,glow);
   for(const shaft of shafts) paintShaft(lightCtx,shaft,'255,255,255');
   ctx.drawImage(lightMask,0,0);
   for(const shaft of shafts) {
@@ -1643,6 +1644,16 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
     }
   }
   for(const mushroom of mushrooms) paintMushroom(mushroom);
+  for(const light of otherLights) {
+    if(!light.cap) continue;
+    fill(light.stem,light.x-1,light.y+2,2,light.height);
+    fill(light.cap,light.x-light.width/2,light.y,light.width,3);
+    fill('#f0ffe5',light.x-light.width/2+1,light.y,Math.max(1,light.width-2),1);
+    ctx.save();
+    ctx.globalAlpha=.22;
+    fill(light.cap,light.x-light.width/2-2,light.y-2,light.width+4,7);
+    ctx.restore();
+  }
 }
 const batWing = [
   [4,-2,7],[6,-4,8],[8,-6,6],[10,-7,5],
@@ -1833,7 +1844,7 @@ function paintOutcrops(foreground) {
         fill(stem,x+dx-1,y-height,2,height);
         fill(cap,x+dx-width/2,y-height-2,width,3);
         fill('#d6e6b6',x+dx-width/2+1,y-height-2,Math.max(1,width-2),1);
-        glowPoints.push({x:x+dx,y:y-height-2,glow:.55,radius:25});
+        glowPoints.push({x:x+dx,y:y-height-2,glow:.8,radius:32,cap,stem,width,height});
       }
       ctx.restore();
     }
@@ -1896,7 +1907,7 @@ function render(t,sceneryTime=t) {
   const roofLights=roofGlow(sceneryTime);
   const lamp=helmetLamp(t);
   foreground(sceneryTime,strength);
-  drawCaveLighting(lamp,mushrooms,[...riverGlow(sceneryTime),...outcropGlow,...roofLights],roofShafts(),sceneryTime,strength);
+  drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength,[...outcropGlow,...roofLights]);
   paintHallucination(sceneryTime,strength);
   paintBats(sceneryTime,strength,lamp);
   paintDebris();
