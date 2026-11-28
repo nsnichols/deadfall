@@ -852,3 +852,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt deb897870239a5eb6fa7355dede154f9d62941d5f2f0f639c23aa549dcdcb27b -->
 
 > the gun and the line don't change noticeably as the grappler is overheating. It's still overheating too fast, and doesn't cool off fast enough when it's not in use. It should cool off any time it's not actively shooting, connected doesn't count
+
+## Prompt 138
+
+<!-- codex-prompt b9c750c7fcd71ca5db2fdcb167c933fe69129a8a548b5329531a1422400f2a05 -->
+
+> don't show the temp in the top bar, just show a grappling hook shaped thermometer in the upper left overlaying the main playable area
