@@ -99,7 +99,7 @@ function chunk(i) {
   } : null;
   const cavernRandom=random(i+0x6a431);
   const deepCavern=i*CELL>=START_X+5000 && cavernRandom()<.36;
-  const outcrops=deepCavern ? Array.from({length:2},(_,n)=>{
+  const candidates=deepCavern ? Array.from({length:2},(_,n)=>{
     const offset=48+n*105+cavernRandom()*32;
     const segment=Math.floor(offset/32);
     const ground=mix(floor[segment],floor[segment+1],offset/32-segment);
@@ -110,8 +110,10 @@ function chunk(i) {
       ry:17+cavernRandom()*15,
       foreground:cavernRandom()<.5
     };
-    return ground>=LAST_SOLID_LEDGE || cavernRandom()<.15 ? rock : null;
-  }).filter(Boolean) : [];
+    return {rock,ground,allowed:ground>=LAST_SOLID_LEDGE || cavernRandom()<.15};
+  }) : [];
+  const outcrops=candidates.filter(candidate=>candidate.allowed).map(candidate=>candidate.rock);
+  if(candidates.length && !outcrops.length) outcrops.push(candidates[0].rock);
   const looseRandom=random(i+0x327ac);
   const offset=i===0 ? START_X-29 : 54+Math.floor(looseRandom()*144);
   const segment=Math.floor(offset/32);
@@ -1030,7 +1032,9 @@ function backdrop(t,strength=0) {
         const ridge=depth*(spire(j,main,11)+.45*spire(j,shoulder,7));
         const tooth=Math.floor((18*arch+ridge)/3)*3;
         const peak=bankHeight*(spire(j,27-main,10)+.46*spire(j,27-shoulder,8));
-        const rim=top+tooth, bank=base-Math.floor((arch*17+peak)/3)*3;
+        const openRoof=chunk(Math.floor((camera+x+j*4)/CELL)).deepCavern;
+        const rim=openRoof ? -180 : top+tooth;
+        const bank=base-Math.floor((arch*17+peak)/3)*3;
         rims.push(rim);
         fill(color,x+j*4,bank,4,H-bank);
         if(j%4!==0) fill(edge,x+j*4,bank,4,2);
@@ -1046,8 +1050,10 @@ function backdrop(t,strength=0) {
       }
       for(let j=0;j<rims.length;j++) {
         const rim=rims[j];
-        fill(color,x+j*4,0,4,rim);
-        fill(edge,x+j*4,rim-2,4,2);
+        if(rim>0) {
+          fill(color,x+j*4,0,4,rim);
+          fill(edge,x+j*4,rim-2,4,2);
+        }
       }
     }
     if(layer===0) {
@@ -1608,7 +1614,7 @@ function drawCaveLighting(lamp,mushrooms,patches,shafts,t,strength=0) {
     const cap=caps[0];
     lightFade(cap.x,cap.y,13+cap.width*.85,glow);
   }
-  for(const {x,y,glow} of patches) lightFade(x,y,33,glow);
+  for(const {x,y,glow,radius=33} of patches) lightFade(x,y,radius,glow);
   for(const shaft of shafts) paintShaft(lightCtx,shaft,'255,255,255');
   ctx.drawImage(lightMask,0,0);
   for(const shaft of shafts) {
@@ -1784,6 +1790,7 @@ function paintDebris() {
   }
 }
 function paintOutcrops(foreground) {
+  const glowPoints=[];
   const first=Math.floor((camera-80)/CELL),last=Math.floor((camera+W+80)/CELL);
   for(let i=first;i<=last;i++) {
     for(const rock of chunk(i).outcrops) {
@@ -1826,10 +1833,29 @@ function paintOutcrops(foreground) {
         fill(stem,x+dx-1,y-height,2,height);
         fill(cap,x+dx-width/2,y-height-2,width,3);
         fill('#d6e6b6',x+dx-width/2+1,y-height-2,Math.max(1,width-2),1);
+        glowPoints.push({x:x+dx,y:y-height-2,glow:.55,radius:25});
       }
       ctx.restore();
     }
   }
+  return glowPoints;
+}
+function roofGlow(t) {
+  const points=[];
+  for(let i=Math.floor(camera/CELL)-1;i<=Math.floor((camera+W)/CELL)+1;i++) {
+    if(chunk(i).deepCavern) continue;
+    const r=random(i+0x4983);
+    for(let j=0;j<3;j++) {
+      const x=i*CELL+35+j*80+r()*25;
+      const y=rock(x);
+      if(!Number.isFinite(y)) continue;
+      const glow=.35+.12*Math.sin(t*2+r()*6);
+      fill('#bfa572',x-camera-2,y-1,4,3);
+      fill('#f0d99f',x-camera,y,2,2);
+      points.push({x:x-camera,y,glow,radius:24});
+    }
+  }
+  return points;
 }
 function drawHookThermometer() {
   const x=14,y=14;
@@ -1866,10 +1892,11 @@ function render(t,sceneryTime=t) {
   const strength=clamp(hallucinationUntil-time,0,1);
   const waterfalls=backdrop(sceneryTime,strength);
   const mushrooms=terrain(sceneryTime,strength);
-  paintOutcrops(false);
+  const outcropGlow=paintOutcrops(false);
+  const roofLights=roofGlow(sceneryTime);
   const lamp=helmetLamp(t);
   foreground(sceneryTime,strength);
-  drawCaveLighting(lamp,mushrooms,riverGlow(sceneryTime),roofShafts(),sceneryTime,strength);
+  drawCaveLighting(lamp,mushrooms,[...riverGlow(sceneryTime),...outcropGlow,...roofLights],roofShafts(),sceneryTime,strength);
   paintHallucination(sceneryTime,strength);
   paintBats(sceneryTime,strength,lamp);
   paintDebris();
