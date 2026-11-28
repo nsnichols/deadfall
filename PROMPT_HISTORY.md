@@ -961,3 +961,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt eb604bb6d1f24b3a0886bf91ad71b74f20ed3b1bf515ee6fa18bfb963abab704 -->
 
 > show it when the user is actively aiming when swinging, if the user isn't adjusting the aiming, it should not show the reticle while the user is connected
+
+## Prompt 156
+
+<!-- codex-prompt 1b7d39e3c2aab2b18615963129346c33078620f662552d5cec92705ecee3ef45 -->
+
+> ok, increase the heat per shot by 10% more
