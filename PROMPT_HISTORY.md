@@ -985,3 +985,9 @@ The user prompts from the Deadfall development session, in chronological order. 
 <!-- codex-prompt 3f28c7db35b104f474cab0b0bb73f4c7f6a32bfa50454860d40c96691f0d92ed -->
 
 > can you increase reel in/out speed by 10%?
+
+## Prompt 160
+
+<!-- codex-prompt ab4ff15a5c09bed39cba59df80c8030b19363f2306bf02624f33448d21d619f3 -->
+
+> Once we get past 500m, I would like to see there being larger gaps in the roof, sometimes whole sections without a roof at all, or a roof so far up that there still isn't any shaft of light coming through, and instead of that, there should be 'floating' rock segments, that are outcroppings attached to the front or back (from the user's perspective looking at the screen, not left/right front/back). There should be an indication that the character can swing behind rock (sort of see thru) if the rock is in the foreground, or in front, if the rock is attached to the background. The grappling hook needs to have a max range of the height of the screen. If it doesn't attach to anything after that distance, the rope should just keep traveling in the same direction detatched from the gun, and the user can fire again.
